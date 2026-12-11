@@ -1,0 +1,3344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <title>phosphor v2</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --void: #000000;
+        --surface: #1a1a1a;
+        --surface-glass: rgba(26, 26, 26, 0.88);
+        --text: #e2e6e3;
+        --muted: rgba(225, 229, 226, 0.6);
+        --overlay-10: rgba(225, 229, 226, 0.1);
+        --overlay-20: rgba(225, 229, 226, 0.2);
+        --overlay-50: rgba(225, 229, 226, 0.5);
+        --accent: #007aff;
+        --glass-surface-hover: #202020;
+        --glass-faint: rgba(226, 230, 227, 0.38);
+        --glass-wash: rgba(226, 230, 227, 0.09);
+        --glass-wash-hover: rgba(226, 230, 227, 0.15);
+        --glass-rule: rgba(226, 230, 227, 0.11);
+        --glass-accent: #c9a9e8;
+        --glass-panel-alpha: 0.78;
+        --glass-panel-blur: 22px;
+        --pd3: 4px;
+        --pd2: 8px;
+        --pd: 16px;
+        --radius-compact: 8px;
+        --radius-card: 10px;
+        --radius-panel: 16px;
+        --radius-pill: 40px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--void);
+        color: var(--text);
+        font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 17.5px;
+        letter-spacing: normal;
+      }
+
+      button,
+      input,
+      output {
+        font: inherit;
+      }
+
+      button,
+      summary,
+      input {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        background: var(--void);
+        touch-action: none;
+      }
+
+      .skip-link {
+        position: fixed;
+        z-index: 20;
+        top: var(--pd2);
+        left: var(--pd2);
+        padding: 10px var(--pd);
+        border-radius: var(--radius-pill);
+        background: var(--text);
+        color: var(--void);
+        transform: translateY(-160%);
+      }
+
+      .skip-link:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        transform: translateY(0);
+      }
+
+      .sr-only {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+      }
+
+      .panel {
+        position: fixed;
+        z-index: 4;
+        top: max(var(--pd), env(safe-area-inset-top));
+        right: max(var(--pd), env(safe-area-inset-right));
+        display: flex;
+        flex-direction: column;
+        width: min(384px, calc(100vw - 32px));
+        max-height: calc(100vh - 96px);
+        overflow: hidden;
+        background: rgba(0, 0, 0, 0.82);
+        border-radius: var(--radius-panel);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+
+      .panel-header {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--pd);
+        min-height: 56px;
+        padding: var(--pd);
+      }
+
+      .brand {
+        display: flex;
+        align-items: baseline;
+        gap: var(--pd2);
+        min-width: 0;
+      }
+
+      .panel h1,
+      .version,
+      .mode-readout,
+      .section-meta,
+      .control output,
+      .rotation-control output {
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 17.5px;
+        letter-spacing: normal;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .panel h1 {
+        margin: 0;
+        color: var(--text);
+      }
+
+      .version,
+      .mode-readout,
+      .section-meta {
+        color: var(--muted);
+      }
+
+      .mode-readout {
+        min-width: 0;
+        overflow: hidden;
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .panel-tabs {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--pd2);
+        padding: 0 var(--pd) var(--pd);
+      }
+
+      .panel-tabs button,
+      .segmented button {
+        min-width: 0;
+      }
+
+      .panel-tabs button[aria-selected="true"],
+      .segmented button.on,
+      button.on {
+        background: rgba(225, 229, 226, 0.24);
+        color: var(--text);
+        font-weight: 500;
+      }
+
+      .panel-scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--overlay-20) transparent;
+        scrollbar-width: thin;
+        scrollbar-gutter: stable;
+      }
+
+      .panel-page {
+        padding: 0 var(--pd2) var(--pd2);
+      }
+
+      .panel-page[hidden],
+      .conditional-hidden {
+        display: none !important;
+      }
+
+      .panel-page > details,
+      .panel-page > .mode-block {
+        margin: 0 0 var(--pd2);
+        padding: var(--pd);
+        background: var(--surface-glass);
+        border-radius: var(--radius-card);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+
+      details > .mode-block {
+        margin: var(--pd) 0 0;
+        padding: var(--pd) 0 0;
+        background: transparent;
+        border-top: 1px solid var(--overlay-10);
+        border-radius: 0;
+      }
+
+      summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--pd);
+        min-height: 24px;
+        padding: 0;
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 17.5px;
+        list-style: none;
+        cursor: pointer;
+      }
+
+      details[open] > summary {
+        margin-bottom: var(--pd2);
+      }
+
+      summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .summary-marker::before {
+        content: "+";
+        color: var(--muted);
+        font-weight: 400;
+      }
+
+      details[open] .summary-marker::before {
+        content: "−";
+      }
+
+      .summary-label {
+        display: flex;
+        align-items: baseline;
+        gap: var(--pd2);
+        min-width: 0;
+      }
+
+      .section-meta {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .mode-label {
+        margin: 0 0 var(--pd2);
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 17.5px;
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--pd3);
+      }
+
+      .segmented button {
+        min-height: 40px;
+        padding: 0 12px;
+      }
+
+      .control {
+        display: grid;
+        grid-template-columns: minmax(128px, 1fr) minmax(88px, 1.2fr) 72px;
+        align-items: center;
+        gap: var(--pd2);
+        min-height: 44px;
+        color: var(--muted);
+      }
+
+      .control label {
+        min-width: 0;
+        line-height: 17.5px;
+        overflow-wrap: anywhere;
+      }
+
+      .control output {
+        overflow: hidden;
+        color: var(--text);
+        text-align: right;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .control.is-toggle {
+        grid-template-columns: 1fr auto;
+      }
+
+      .control.is-toggle output {
+        display: none;
+      }
+
+      input[type="range"] {
+        appearance: none;
+        width: 100%;
+        height: 24px;
+        margin: 0;
+        background: transparent;
+        cursor: ew-resize;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 4px;
+        background: var(--overlay-20);
+        border-radius: var(--radius-pill);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        margin-top: -5px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--text);
+      }
+
+      input[type="range"]::-moz-range-track {
+        height: 4px;
+        background: var(--overlay-20);
+        border-radius: var(--radius-pill);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border: 0;
+        border-radius: 50%;
+        background: var(--text);
+      }
+
+      input[type="color"] {
+        width: 100%;
+        height: 32px;
+        padding: var(--pd3);
+        border: 0;
+        border-radius: var(--radius-compact);
+        background: var(--overlay-10);
+        cursor: pointer;
+      }
+
+      input[type="checkbox"] {
+        appearance: none;
+        position: relative;
+        width: 38px;
+        height: 24px;
+        margin: 0;
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: var(--overlay-10);
+        cursor: pointer;
+      }
+
+      input[type="checkbox"]::after {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--overlay-50);
+        transform: translateX(0);
+        transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms linear;
+      }
+
+      input[type="checkbox"]:checked {
+        background: var(--overlay-20);
+      }
+
+      input[type="checkbox"]:checked::after {
+        background: var(--text);
+        transform: translateX(14px);
+      }
+
+      .view-grid,
+      .highlight-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--pd2);
+        padding: 0 0 var(--pd2);
+      }
+
+      .highlight-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      button {
+        appearance: none;
+        min-height: 40px;
+        padding: 0 var(--pd);
+        border: 0;
+        border-radius: var(--radius-pill);
+        background: var(--overlay-10);
+        color: var(--text);
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 17.5px;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 120ms linear;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      summary:focus-visible,
+      canvas:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      canvas:focus-visible {
+        outline-offset: -4px;
+      }
+
+      button:active,
+      button.spec-label:active {
+        transform: scale(0.97);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        button:hover,
+        .panel-tabs button:hover,
+        .segmented button:hover,
+        button.on:hover,
+        .panel-tabs button[aria-selected="true"]:hover,
+        .segmented button.on:hover {
+          background: var(--overlay-20);
+          color: var(--text);
+        }
+
+        summary:hover .summary-marker::before {
+          color: var(--text);
+        }
+
+        input[type="checkbox"]:hover,
+        input[type="color"]:hover {
+          background: var(--overlay-20);
+        }
+      }
+
+      .wide-action {
+        width: 100%;
+      }
+
+      /* Adjustment panel. */
+      .panel-stack {
+        position: fixed;
+        z-index: 4;
+        top: max(var(--pd), env(safe-area-inset-top));
+        right: max(var(--pd), env(safe-area-inset-right));
+        width: min(304px, calc(100vw - 32px));
+        max-height: calc(100vh - 96px);
+        pointer-events: none;
+      }
+
+      .panel {
+        position: relative;
+        z-index: 2;
+        top: auto;
+        right: auto;
+        display: flex;
+        width: 100%;
+        max-height: inherit;
+        padding: 12px;
+        border: 1px solid var(--glass-rule);
+        border-radius: 12px;
+        background: rgba(22, 22, 22, var(--glass-panel-alpha));
+        box-shadow: 0 22px 58px rgba(0, 0, 0, 0.48);
+        backdrop-filter: blur(var(--glass-panel-blur)) saturate(112%);
+        -webkit-backdrop-filter: blur(var(--glass-panel-blur)) saturate(112%);
+        pointer-events: auto;
+      }
+
+      .panel-header {
+        min-height: 54px;
+        justify-content: flex-start;
+        gap: 11px;
+        padding: 0 0 10px;
+        border-bottom: 1px solid var(--glass-rule);
+      }
+
+      .panel-identity {
+        display: grid;
+        grid-template-columns: 48px minmax(0, 1fr);
+        gap: 11px;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+      }
+
+      .panel-glyph {
+        width: 48px;
+        height: 48px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px;
+        background: var(--glass-accent);
+        color: #111111;
+        font-size: 16px;
+        line-height: 1;
+      }
+
+      .panel-copy {
+        min-width: 0;
+      }
+
+      .brand {
+        gap: 6px;
+      }
+
+      .panel h1 {
+        font-size: 13px;
+        line-height: 16px;
+      }
+
+      .version {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 10px;
+        line-height: 14px;
+      }
+
+      .mode-readout {
+        margin-top: 2px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 15px;
+        text-align: left;
+      }
+
+      .panel-tabs {
+        gap: 6px;
+        padding: 10px 0 6px;
+      }
+
+      .panel button {
+        min-height: 34px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: var(--glass-wash);
+        font-size: 12px;
+        line-height: 15px;
+      }
+
+      .panel-tabs button[aria-selected="true"],
+      .panel .segmented button.on,
+      .panel button.on {
+        background: var(--glass-wash-hover);
+        font-weight: 400;
+      }
+
+      .panel button:focus-visible,
+      .panel input:focus-visible,
+      .panel summary:focus-visible {
+        outline-color: var(--text);
+      }
+
+      .panel-scroll {
+        scrollbar-width: none;
+        scrollbar-gutter: auto;
+      }
+
+      .panel-scroll::-webkit-scrollbar {
+        display: none;
+      }
+
+      .panel-page {
+        padding: 0;
+      }
+
+      .panel-page > .mode-block {
+        margin: 0 0 6px;
+        padding: 10px;
+        border-radius: 8px;
+        background: var(--glass-wash);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .panel-page > details {
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--glass-rule);
+        border-radius: 0;
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+
+      .panel-page > details:last-child {
+        border-bottom: 1px solid var(--glass-rule);
+      }
+
+      .panel details > .mode-block {
+        margin: 0 0 6px;
+        padding: 10px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--glass-wash);
+      }
+
+      .panel summary {
+        min-height: 36px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 15px;
+      }
+
+      .panel details[open] > summary {
+        margin-bottom: 6px;
+      }
+
+      .panel .summary-marker::before {
+        content: "›";
+        display: block;
+        transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      .panel details[open] .summary-marker::before {
+        content: "›";
+        transform: rotate(90deg);
+      }
+
+      .panel .section-meta {
+        color: var(--glass-faint);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 9px;
+      }
+
+      .panel .mode-label {
+        margin-bottom: 8px;
+        color: rgba(226, 230, 227, 0.86);
+        font-size: 12px;
+        line-height: 15px;
+      }
+
+      .panel .segmented {
+        gap: 4px;
+      }
+
+      .panel .segmented button {
+        min-height: 34px;
+      }
+
+      .panel .view-grid,
+      .panel .highlight-grid {
+        gap: 6px;
+        padding: 0 0 8px;
+      }
+
+      .panel details > .control {
+        margin: 0 0 6px;
+        padding: 0 10px;
+        border-radius: 8px;
+        background: var(--glass-wash);
+      }
+
+      .panel .control {
+        grid-template-columns: minmax(88px, 0.95fr) minmax(80px, 1.35fr) 52px;
+        gap: 8px;
+        min-height: 36px;
+      }
+
+      .panel .control label {
+        color: rgba(226, 230, 227, 0.86);
+        font-size: 12px;
+        line-height: 15px;
+      }
+
+      .panel .control output {
+        color: rgba(226, 230, 227, 0.86);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 10px;
+        line-height: 13px;
+      }
+
+      .panel input[type="range"] {
+        height: 24px;
+        cursor: pointer;
+      }
+
+      .panel input[type="range"]::-webkit-slider-runnable-track {
+        height: 2px;
+        border-radius: 0;
+        background: rgba(226, 230, 227, 0.22);
+      }
+
+      .panel input[type="range"]::-webkit-slider-thumb {
+        width: 3px;
+        height: 20px;
+        margin-top: -9px;
+        border-radius: var(--radius-pill);
+      }
+
+      .panel input[type="range"]::-moz-range-track {
+        height: 2px;
+        border-radius: 0;
+        background: rgba(226, 230, 227, 0.22);
+      }
+
+      .panel input[type="range"]::-moz-range-thumb {
+        width: 3px;
+        height: 20px;
+        border-radius: var(--radius-pill);
+      }
+
+      .panel input[type="checkbox"] {
+        width: 36px;
+        background: var(--glass-wash-hover);
+      }
+
+      .panel input[type="checkbox"]:checked {
+        background: rgba(226, 230, 227, 0.24);
+      }
+
+      .panel input[type="color"] {
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--glass-rule);
+        border-radius: 6px;
+        background: transparent;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .panel button:hover,
+        .panel-tabs button:hover,
+        .panel .segmented button:hover,
+        .panel button.on:hover,
+        .panel-tabs button[aria-selected="true"]:hover,
+        .panel .segmented button.on:hover {
+          background: var(--glass-wash-hover);
+        }
+      }
+
+      .bar {
+        position: fixed;
+        z-index: 4;
+        left: 50%;
+        bottom: max(var(--pd), env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: var(--pd2);
+        max-width: calc(100vw - 32px);
+        padding: var(--pd2);
+        background: var(--surface-glass);
+        border-radius: var(--radius-panel);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        white-space: nowrap;
+      }
+
+      .feedback-bar {
+        position: fixed;
+        z-index: 4;
+        left: max(var(--pd), env(safe-area-inset-left));
+        bottom: max(var(--pd), env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        gap: var(--pd3);
+        max-width: calc(100vw - 32px);
+        padding: var(--pd3);
+        border: 1px solid var(--glass-rule);
+        border-radius: var(--radius-panel);
+        background: rgba(22, 22, 22, var(--glass-panel-alpha));
+        box-shadow: 0 14px 38px rgba(0, 0, 0, 0.34);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+
+      .feedback-bar button {
+        min-height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .feedback-bar button:disabled {
+        cursor: wait;
+        opacity: 0.5;
+      }
+
+      .feedback-status {
+        min-width: 82px;
+        padding: 0 8px;
+        color: var(--muted);
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: 10px;
+        line-height: 14px;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .bar-divider {
+        width: 1px;
+        height: 22px;
+        background: var(--overlay-20);
+      }
+
+      .rotation-control {
+        display: grid;
+        grid-template-columns: auto 85px 58px;
+        align-items: center;
+        gap: var(--pd2);
+        color: var(--muted);
+      }
+
+      .rotation-control output {
+        color: var(--text);
+        text-align: right;
+      }
+
+      .labels {
+        position: fixed;
+        z-index: 3;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .leader-svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .leader-line {
+        stroke: var(--overlay-50);
+        stroke-width: 1;
+        vector-effect: non-scaling-stroke;
+      }
+
+      .leader-dot {
+        fill: var(--text);
+        stroke: var(--void);
+        stroke-width: 1.5;
+      }
+
+      .spec-label {
+        position: absolute;
+        display: none;
+        pointer-events: auto;
+        width: 220px;
+        max-width: 220px;
+        padding: var(--pd2) 12px;
+        border: 0;
+        border-radius: var(--radius-card);
+        background: var(--surface-glass);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 17.5px;
+        text-align: left;
+        transform: translate(-50%, -50%);
+        cursor: default;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+
+      button.spec-label {
+        cursor: pointer;
+      }
+
+      button.spec-label:active {
+        transform: translate(-50%, -50%) scale(0.97);
+      }
+
+      .spec-label.edge {
+        width: 170px;
+        max-width: 170px;
+        color: var(--text);
+      }
+
+      .spec-label.selected {
+        background: var(--overlay-20);
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .error {
+        position: fixed;
+        z-index: 10;
+        top: var(--pd);
+        left: var(--pd);
+        max-width: 60ch;
+        padding: var(--pd);
+        background: #2a1111;
+        border-radius: var(--radius-card);
+        color: #ffb1aa;
+        font: 14px/17.5px "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
+        white-space: pre-wrap;
+      }
+
+      @media (max-width: 760px) {
+        .panel-stack {
+          top: auto;
+          right: max(var(--pd2), env(safe-area-inset-right));
+          bottom: max(68px, calc(env(safe-area-inset-bottom) + 60px));
+          left: max(var(--pd2), env(safe-area-inset-left));
+          width: auto;
+          max-height: min(64dvh, 620px);
+        }
+
+        .panel {
+          top: auto;
+          right: auto;
+          left: auto;
+          width: 100%;
+          max-height: min(64dvh, 620px);
+          border-radius: var(--radius-panel);
+        }
+
+        .panel::before {
+          content: "";
+          flex: 0 0 auto;
+          width: 38px;
+          height: 4px;
+          margin: -4px auto 8px;
+          border-radius: var(--radius-pill);
+          background: rgba(226, 230, 227, 0.22);
+        }
+
+        .panel .control {
+          grid-template-columns: minmax(88px, 0.95fr) minmax(72px, 1.35fr) 48px;
+        }
+
+        .bar {
+          bottom: max(var(--pd2), env(safe-area-inset-bottom));
+          max-width: calc(100vw - 16px);
+        }
+
+        .feedback-bar {
+          top: max(var(--pd2), env(safe-area-inset-top));
+          bottom: auto;
+          left: max(var(--pd2), env(safe-area-inset-left));
+          max-width: calc(100vw - 16px);
+        }
+
+        .rotation-control {
+          grid-template-columns: 62px 48px;
+          gap: var(--pd3);
+        }
+
+        .rotation-control > span {
+          display: none;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .bar {
+          gap: var(--pd3);
+          padding: var(--pd3);
+        }
+
+        .bar button {
+          min-height: 40px;
+          padding: 0 8px;
+          font-size: 11.5px;
+          line-height: 14px;
+        }
+
+        .bar-divider {
+          margin: 0;
+        }
+
+        .feedback-bar button {
+          min-height: 36px;
+          padding: 0 9px;
+          font-size: 11px;
+        }
+
+        .feedback-status {
+          min-width: 68px;
+          padding: 0 4px;
+          font-size: 9px;
+        }
+      }
+
+      @media (pointer: coarse) {
+        .panel button,
+        .panel summary,
+        .panel .control {
+          min-height: 44px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        input[type="checkbox"]::after,
+        button,
+        .spec-label,
+        .skip-link {
+          transition: none;
+        }
+
+        button:active {
+          transform: none;
+        }
+
+        button.spec-label:active {
+          transform: translate(-50%, -50%);
+        }
+      }
+
+      @media (prefers-reduced-transparency: reduce) {
+        .panel {
+          --glass-panel-alpha: 0.98;
+          --glass-panel-blur: 0px;
+          backdrop-filter: none;
+          -webkit-backdrop-filter: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#panel">Skip to Controls</a>
+    <main aria-label="Phosphor scene">
+      <canvas id="screen" tabindex="0" role="img" aria-label="Interactive three-dimensional phosphor plane study" aria-describedby="canvasHelp" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown W A S D Q E + - Space Y N C"></canvas>
+      <p class="sr-only" id="canvasHelp">Drag to orbit. Shift-drag or right-drag to pan. Use the mouse wheel or plus and minus keys to zoom. Arrow keys orbit. W, A, S, D, Q, and E move through the scene. Space pauses or resumes the animation. Y keeps the current study, N passes it, and C copies the canvas as a PNG.</p>
+    </main>
+    <div class="labels" id="labels">
+      <svg class="leader-svg" id="leaderSvg" aria-hidden="true" focusable="false"></svg>
+    </div>
+    <div class="panel-stack" id="panelStack">
+      <aside class="panel" id="panel" aria-label="Phosphor controls" tabindex="-1">
+        <header class="panel-header">
+          <div class="panel-identity">
+            <span class="panel-glyph" aria-hidden="true">P</span>
+            <div class="panel-copy">
+              <div class="brand">
+                <h1>Phosphor</h1>
+                <span class="version">v2</span>
+              </div>
+              <div class="mode-readout" id="modeReadout" aria-live="polite" aria-atomic="true">Band Sweep / Soft Band</div>
+            </div>
+          </div>
+        </header>
+        <nav class="panel-tabs" aria-label="Control panels" role="tablist">
+          <button type="button" id="tab-motion" role="tab" data-tab="motion" aria-controls="page-motion" aria-selected="true" tabindex="0">Motion</button>
+          <button type="button" id="tab-scene" role="tab" data-tab="scene" aria-controls="page-scene" aria-selected="false" tabindex="-1">Scene</button>
+          <button type="button" id="tab-inspect" role="tab" data-tab="inspect" aria-controls="page-inspect" aria-selected="false" tabindex="-1">Inspect</button>
+        </nav>
+        <div class="panel-scroll">
+          <section class="panel-page" id="page-motion" data-page="motion" role="tabpanel" aria-labelledby="tab-motion"></section>
+          <section class="panel-page" id="page-scene" data-page="scene" role="tabpanel" aria-labelledby="tab-scene" hidden></section>
+          <section class="panel-page" id="page-inspect" data-page="inspect" role="tabpanel" aria-labelledby="tab-inspect" hidden></section>
+        </div>
+      </aside>
+    </div>
+    <div class="bar" role="toolbar" aria-label="Playback and export">
+      <button type="button" id="reset" aria-label="Reset all settings" aria-controls="screen">Reset</button>
+      <button type="button" id="freeze" aria-label="Pause animation" aria-controls="screen">Pause</button>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <button type="button" id="autoRotate" aria-controls="screen" aria-pressed="false">Auto Rotate</button>
+      <label class="rotation-control" for="autoRotateSpeed">
+        <span>Orbit Speed</span>
+        <input id="autoRotateSpeed" name="autoRotateSpeed" type="range" min="-30" max="30" step="1" value="8" autocomplete="off" aria-controls="screen" aria-valuetext="8 degrees per second" />
+        <output id="autoRotateValue" for="autoRotateSpeed">8°/s</output>
+      </label>
+      <span class="bar-divider" aria-hidden="true"></span>
+      <button type="button" id="save" aria-controls="screen">Save PNG</button>
+    </div>
+    <div class="feedback-bar" role="toolbar" aria-label="Preference capture">
+      <button type="button" id="keepStudy" aria-controls="screen feedbackStatus" aria-keyshortcuts="Y">Keep <span aria-hidden="true">Y</span></button>
+      <button type="button" id="passStudy" aria-controls="screen feedbackStatus" aria-keyshortcuts="N">Pass <span aria-hidden="true">N</span></button>
+      <button type="button" id="copyStudy" aria-controls="screen feedbackStatus" aria-keyshortcuts="C">Copy <span aria-hidden="true">C</span></button>
+      <span class="feedback-status" id="feedbackStatus" role="status" aria-live="polite">Archive ready</span>
+    </div>
+    <div class="error" id="error" role="alert" aria-live="assertive" hidden></div>
+    <div class="sr-only" id="status" role="status" aria-live="polite"></div>
+
+    <script>
+      const VERT = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 a_pos;
+void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+      const FRAG = `#version 300 es
+precision highp float;
+out vec4 outColor;
+
+uniform vec2  u_res;
+uniform float u_time;
+uniform vec3  u_camPos;
+uniform vec3  u_camRight;
+uniform vec3  u_camUp;
+uniform vec3  u_camForward;
+uniform float u_fov;
+
+uniform float u_tilt;
+uniform float u_gridW;
+uniform float u_gridH;
+uniform float u_lines;
+uniform float u_lineSharp;
+uniform float u_formMode;
+uniform float u_formCurve;
+uniform float u_strokeLayout;
+uniform float u_patternMode;
+uniform float u_effectAmount;
+uniform float u_patternScale;
+uniform float u_lineWarp;
+uniform float u_depthColor;
+uniform float u_edgeAccent;
+uniform float u_edgeSweep;
+uniform float u_edgePhase;
+uniform float u_edgeSweepLength;
+uniform float u_edgeSweepFeather;
+uniform float u_edgePlaneDelay;
+uniform float u_edgeReverse;
+uniform float u_edgeBase;
+uniform float u_edgeGlow;
+uniform float u_edgeGlowSpread;
+uniform vec3  u_accentTint;
+uniform float u_layers;
+uniform float u_layerGap;
+uniform vec2  u_layerSkew;
+uniform float u_baseBright;
+uniform float u_planeAlpha;
+uniform float u_edgeSoft;
+uniform float u_depthFade;
+
+uniform float u_phase;
+uniform float u_bandWidth;
+uniform float u_bandSoft;
+uniform float u_activePlanes;
+uniform float u_planeDelay;
+uniform float u_crossFade;
+uniform float u_illumBright;
+uniform float u_lightGlow;
+uniform float u_lightGlowSpread;
+uniform float u_pingpong;
+uniform float u_reverse;
+uniform float u_tail;
+uniform float u_travelMode;
+uniform float u_sweepProfile;
+uniform float u_turnPoint;
+uniform float u_motionEase;
+uniform float u_sweepTrail;
+uniform float u_lineTravel;
+uniform float u_lineFill;
+uniform float u_lineSegment;
+uniform float u_lineFeather;
+uniform float u_lineFalloff;
+uniform float u_fillHold;
+uniform float u_scanAttack;
+uniform float u_scanRelease;
+uniform float u_scanOpacity;
+uniform float u_rowSequence;
+uniform float u_rowPercent;
+uniform float u_rowOffset;
+uniform float u_ladderFeather;
+uniform float u_scanCount;
+uniform float u_scanSpacing;
+
+uniform vec3  u_tint;
+uniform vec3  u_bg;
+uniform float u_exposure;
+uniform float u_gamma;
+uniform float u_vignette;
+uniform float u_vignetteSoft;
+uniform float u_grain;
+uniform float u_specMode;
+uniform float u_outlineBright;
+uniform float u_outlineWidth;
+uniform float u_highlightId;
+
+#define TAU 6.28318530718
+#define MAX_LAYERS 64
+#define MAX_SCANS 4
+
+mat2 rot(float a){
+  float c = cos(a);
+  float s = sin(a);
+  return mat2(c, -s, s, c);
+}
+
+float hash21(vec2 p){
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float rectDist(vec2 p, vec2 halfSize){
+  vec2 d = abs(p) - halfSize;
+  float outside = length(max(d, 0.0));
+  float inside = min(max(d.x, d.y), 0.0);
+  return outside + inside;
+}
+
+float rectMask(vec2 p, vec2 halfSize, float soft){
+  float dist = rectDist(p, halfSize);
+  return 1.0 - smoothstep(-soft, soft, dist);
+}
+
+float formDistance(vec2 p, vec2 halfSize, float zOff, float layer){
+  if (u_formMode < 0.5) return rectDist(p, halfSize);
+
+  vec2 normalized = p / max(halfSize, vec2(0.001));
+  float minHalf = max(min(halfSize.x, halfSize.y), 0.001);
+  float radial = length(normalized);
+  float depthHalf = max((u_layers - 1.0) * u_layerGap * 0.5, 0.001);
+  float z01 = clamp(zOff / depthHalf, -1.0, 1.0);
+  float curve = max(u_formCurve, 0.1);
+
+  if (u_formMode < 1.5){
+    return (radial - 1.0) * minHalf;
+  }
+  if (u_formMode < 2.5){
+    float sliceRadius = pow(max(1.0 - z01 * z01, 0.0), curve * 0.5);
+    return (radial - sliceRadius) * minHalf;
+  }
+  if (u_formMode < 3.5){
+    float depth01 = (u_layers <= 1.0) ? 1.0 : layer / max(u_layers - 1.0, 1.0);
+    float sliceRadius = max(0.04, pow(depth01, curve));
+    return (radial - sliceRadius) * minHalf;
+  }
+
+  float sliceRadius = max(0.0, 1.0 - abs(z01));
+  float diamond = abs(normalized.x) + abs(normalized.y);
+  return (diamond - sliceRadius) * minHalf;
+}
+
+float phaseCurve(float p){
+  float t = fract(p);
+  float turn = clamp(u_turnPoint, 0.08, 0.92);
+  if (u_pingpong < 0.5){
+    float smoothT = t * t * (3.0 - 2.0 * t);
+    return mix(t, smoothT, u_motionEase);
+  }
+  float leg = (t < turn) ? (t / turn) : ((t - turn) / (1.0 - turn));
+  float smoothLeg = leg * leg * (3.0 - 2.0 * leg);
+  float eased = mix(leg, smoothLeg, u_motionEase);
+  return (t < turn) ? eased : 1.0 - eased;
+}
+
+float lineRidge(float x){
+  float c = 0.5 + 0.5 * cos(x * TAU);
+  return pow(max(c, 0.0), u_lineSharp);
+}
+
+float scanEnvelope(float scanPhase){
+  float cyclePhase = fract(scanPhase);
+  float turn = clamp(u_turnPoint, 0.08, 0.92);
+  float envelopePhase = cyclePhase;
+  if (u_lineFill < 0.5 && u_pingpong > 0.5){
+    envelopePhase = (cyclePhase < turn)
+                    ? cyclePhase / turn
+                    : (cyclePhase - turn) / (1.0 - turn);
+  }
+  float attack = (u_scanAttack <= 0.0001)
+                 ? 1.0
+                 : smoothstep(0.0, u_scanAttack, envelopePhase);
+  float release = (u_scanRelease <= 0.0001)
+                  ? 1.0
+                  : 1.0 - smoothstep(1.0 - u_scanRelease, 1.0, envelopePhase);
+  return attack * release;
+}
+
+float bandAtPhase(float scanPhase, float travelCoord, float width, float feather){
+  float sweep = phaseCurve(scanPhase);
+  float center = mix(-width, 1.0 + width, sweep);
+  return 1.0 - smoothstep(width, width + feather, abs(travelCoord - center));
+}
+
+float directionalTrail(float scanPhase, float travelCoord, float width, float feather, float trailLength){
+  float sweep = phaseCurve(scanPhase);
+  float center = mix(-width, 1.0 + width, sweep);
+  float rawPhase = fract(scanPhase);
+  float returning = (u_pingpong > 0.5 && rawPhase > u_turnPoint) ? 1.0 : 0.0;
+  float dirCoord = mix(travelCoord, 1.0 - travelCoord, returning);
+  float dirCenter = mix(center, 1.0 - center, returning);
+  float behind = max(0.0, dirCenter - dirCoord);
+  float ahead = max(0.0, dirCoord - dirCenter);
+  float head = 1.0 - smoothstep(width, width + feather, ahead);
+  return head * exp(-behind / max(trailLength, 0.001));
+}
+
+float scanShape(float scanPhase, float travelCoord, float width, float feather){
+  float oneScan = 0.0;
+  if (u_lineTravel > 0.5 && u_lineFill > 0.5){
+    float p = fract(scanPhase);
+    float hold = clamp(u_fillHold, 0.0, 0.55);
+    float fillDur = max(0.08, 0.52 - hold * 0.35);
+    float clearDur = max(0.08, 1.0 - fillDur - hold);
+    float head = (p < fillDur) ? (p / fillDur) : 1.0;
+    float tail = (p < fillDur + hold) ? 0.0 : clamp((p - fillDur - hold) / clearDur, 0.0, 1.0);
+    float litStart = smoothstep(tail - feather, tail + feather, travelCoord);
+    float litEnd = 1.0 - smoothstep(head - feather, head + feather, travelCoord);
+    oneScan = litStart * litEnd;
+  } else {
+    oneScan = bandAtPhase(scanPhase, travelCoord, width, feather);
+    if (u_lineTravel < 0.5 && u_sweepProfile > 0.5 && u_sweepProfile < 1.5){
+      oneScan = max(oneScan, directionalTrail(scanPhase, travelCoord, width, feather, u_sweepTrail));
+    } else if (u_lineTravel < 0.5 && u_sweepProfile > 1.5 && u_sweepProfile < 2.5){
+      oneScan = max(oneScan, bandAtPhase(scanPhase + 0.5, travelCoord, width, feather));
+    } else if (u_lineTravel < 0.5 && u_sweepProfile > 2.5 && u_sweepProfile < 3.5){
+      float waveWidth = max(width * 0.55, 0.008);
+      oneScan = max(oneScan, bandAtPhase(scanPhase + 0.3333, travelCoord, waveWidth, feather));
+      oneScan = max(oneScan, bandAtPhase(scanPhase + 0.6667, travelCoord, waveWidth, feather));
+    } else if (u_lineTravel < 0.5 && u_sweepProfile > 3.5){
+      float sweep = phaseCurve(scanPhase);
+      float rawPhase = fract(scanPhase);
+      float returning = (u_pingpong > 0.5 && rawPhase > u_turnPoint) ? 1.0 : 0.0;
+      float dirCoord = mix(travelCoord, 1.0 - travelCoord, returning);
+      float dirHead = mix(sweep, 1.0 - sweep, returning);
+      oneScan = 1.0 - smoothstep(dirHead - feather, dirHead + feather, dirCoord);
+    }
+  }
+
+  if (u_lineTravel > 0.5 && u_lineFill < 0.5 && u_lineFalloff > 0.001){
+    float sweep = phaseCurve(scanPhase);
+    float center = mix(-width, 1.0 + width, sweep);
+    float rawPhase = fract(scanPhase);
+    float returning = (u_pingpong > 0.5 && rawPhase > u_turnPoint) ? 1.0 : 0.0;
+    float dirCoord = mix(travelCoord, 1.0 - travelCoord, returning);
+    float dirCenter = mix(center, 1.0 - center, returning);
+    float behind = max(0.0, dirCenter - dirCoord);
+    oneScan *= exp(-behind / max(u_lineFalloff, 0.001));
+  }
+  return oneScan;
+}
+
+float rowMask(float rowCoord, float rowCenter){
+  float rowHalfWidth = max(u_rowPercent * 0.5, 0.002);
+  float rowDist = abs(rowCoord - rowCenter);
+  return 1.0 - smoothstep(rowHalfWidth, rowHalfWidth + u_ladderFeather, rowDist);
+}
+
+vec3 planeContribution(vec3 hit, float layer, float mid){
+  float zOff = (layer - mid) * u_layerGap;
+  vec2 p = hit.xy - u_layerSkew * zOff;
+  vec2 q = rot(-u_tilt) * p;
+
+  vec2 halfSize = vec2(u_gridW, u_gridH);
+  float borderDist = formDistance(q, halfSize, zOff, layer);
+  float inside = 1.0 - smoothstep(-u_edgeSoft, u_edgeSoft, borderDist);
+  float edgeGlowReach = u_outlineWidth + u_edgeSoft + 0.004 + u_edgeGlowSpread * 0.08;
+  if (inside <= 0.0 && (u_edgeAccent * u_edgeGlow <= 0.0 || abs(borderDist) > edgeGlowReach)) return vec3(0.0);
+
+  float x01 = clamp((q.x + u_gridW) / max(2.0 * u_gridW, 1e-3), 0.0, 1.0);
+  float y01 = clamp((q.y + u_gridH) / max(2.0 * u_gridH, 1e-3), 0.0, 1.0);
+  float layer01 = (u_layers <= 1.0) ? 0.5 : layer / max(u_layers - 1.0, 1.0);
+  vec2 effectUv = vec2(
+    q.x / max(u_gridW, 0.001),
+    q.y / max(u_gridH, 0.001)
+  );
+  float angle01 = fract(atan(effectUv.y, effectUv.x) / TAU + 1.0);
+  float radial01 = clamp(length(effectUv), 0.0, 1.0);
+  float travelCoord = y01;
+  float crossCoord = x01;
+  if (u_travelMode > 0.5 && u_travelMode < 1.5){
+    travelCoord = (u_strokeLayout > 0.5) ? angle01 : x01;
+    crossCoord = (u_strokeLayout > 0.5) ? radial01 : y01;
+  } else if (u_travelMode > 1.5 && u_travelMode < 2.5){
+    travelCoord = clamp((x01 + y01) * 0.5, 0.0, 1.0);
+    crossCoord = 0.5;
+  } else if (u_travelMode > 2.5 && u_travelMode < 3.5){
+    travelCoord = abs(x01 - 0.5) * 2.0;
+    crossCoord = y01;
+  } else if (u_travelMode > 3.5 && u_travelMode < 4.5){
+    travelCoord = 1.0 - abs(x01 - 0.5) * 2.0;
+    crossCoord = y01;
+  } else if (u_travelMode > 4.5 && u_travelMode < 5.5){
+    vec2 radial = vec2((x01 - 0.5) * 2.0, (y01 - 0.5) * 2.0);
+    travelCoord = clamp(length(radial) / 1.41421356, 0.0, 1.0);
+    crossCoord = 0.5;
+  } else if (u_travelMode > 5.5 && u_travelMode < 6.5){
+    travelCoord = layer01;
+    crossCoord = 0.5;
+  } else if (u_travelMode > 6.5){
+    float alongStroke = (u_strokeLayout > 0.5) ? angle01 : x01;
+    travelCoord = (mod(layer, 2.0) < 1.0) ? alongStroke : 1.0 - alongStroke;
+    crossCoord = (u_strokeLayout > 0.5) ? radial01 : y01;
+  }
+  if (u_reverse > 0.5) travelCoord = 1.0 - travelCoord;
+
+  float warpEnvelope = exp(-1.35 * dot(effectUv, effectUv));
+  float warpField = cos(effectUv.x * 3.14159265) * warpEnvelope;
+  float horizontalCoord = y01 * u_lines + u_lineWarp * u_lines * 0.16 * warpField;
+  float ringWarp = cos(angle01 * TAU * 2.0) * warpEnvelope;
+  float circularCoord = length(effectUv) * u_lines * 0.5 + 0.5 + u_lineWarp * u_lines * 0.08 * ringWarp;
+  float lineCoord = mix(horizontalCoord, circularCoord, step(0.5, u_strokeLayout));
+  float patternAlong = mix(x01, angle01, step(0.5, u_strokeLayout));
+  float lines = lineRidge(lineCoord);
+  float amount = clamp(u_effectAmount, 0.0, 1.0);
+
+  if (u_patternMode > 0.5 && u_patternMode < 1.5){
+    float lineId = floor(lineCoord);
+    float segmentId = floor(patternAlong * max(u_patternScale, 1.0));
+    float keyed = step(0.48, hash21(vec2(lineId, segmentId)));
+    float wideLine = pow(max(0.5 + 0.5 * cos(lineCoord * TAU), 0.0),
+                         max(0.45, u_lineSharp * (1.0 - 0.82 * amount)));
+    lines = mix(lines, wideLine, keyed * amount);
+    lines *= mix(1.0, mix(0.28, 1.34, keyed), amount * 0.58);
+  } else if (u_patternMode > 1.5 && u_patternMode < 2.5){
+    float dashWave = 0.5 + 0.5 * cos((patternAlong * u_patternScale + floor(lineCoord) * 0.37) * TAU);
+    float dashes = smoothstep(0.38, 0.7, dashWave);
+    lines *= mix(1.0, dashes, amount);
+  } else if (u_patternMode > 2.5){
+    float radialCoord = length(effectUv) * u_lines * 0.42 + layer01 * 2.0;
+    float rings = lineRidge(radialCoord);
+    lines = mix(lines, max(lines, rings * 0.88), amount);
+  }
+
+  float localPhase = (u_travelMode > 5.5 && u_travelMode < 6.5)
+                     ? u_phase
+                     : u_phase - layer * u_planeDelay;
+  float width = (u_lineTravel > 0.5) ? u_lineSegment : u_bandWidth;
+  float feather = (u_lineTravel > 0.5) ? u_lineFeather : u_bandSoft;
+  float band = 0.0;
+  for (int S = 0; S < MAX_SCANS; S++){
+    if (float(S) >= u_scanCount) break;
+    float scanPhase = localPhase - float(S) * u_scanSpacing;
+    if (u_lineTravel > 0.5 && u_rowSequence > 0.5){
+      float rowBase = (u_strokeLayout > 0.5) ? radial01 : y01;
+      float rowCoord = (u_reverse > 0.5) ? 1.0 - rowBase : rowBase;
+      float latestRow = floor(scanPhase / 0.5);
+      float rowLight = 0.0;
+      for (int R = 0; R < 2; R++){
+        float rowIndex = latestRow - float(R);
+        float rowPhase = scanPhase - rowIndex * 0.5;
+        if (rowPhase < 0.0 || rowPhase > 1.0) continue;
+        float rowCenter = fract(u_rowOffset + rowIndex * u_rowPercent);
+        float oneRow = scanShape(rowPhase, travelCoord, width, feather);
+        oneRow *= scanEnvelope(rowPhase);
+        oneRow *= rowMask(rowCoord, rowCenter);
+        rowLight += oneRow;
+      }
+      band += rowLight * u_scanOpacity;
+    } else {
+      float oneScan = scanShape(scanPhase, travelCoord, width, feather);
+      if (u_lineTravel > 0.5){
+        oneScan *= scanEnvelope(scanPhase);
+        band += oneScan * u_scanOpacity;
+      } else {
+        band = max(band, oneScan);
+      }
+    }
+  }
+
+  float activeCenter = phaseCurve(u_phase);
+  float activeSpan = max(u_activePlanes / max(u_layers, 1.0), 0.001);
+  float activeSoft = max(0.025, activeSpan * 0.36);
+  float activeDist = abs(layer01 - activeCenter);
+  if (u_pingpong < 0.5) activeDist = min(activeDist, 1.0 - activeDist);
+  float activeGate = 1.0 - smoothstep(activeSpan, activeSpan + activeSoft, activeDist);
+
+  float trailCenter = fract(activeCenter - u_tail + 1.0);
+  float trailDist = min(abs(layer01 - trailCenter), 1.0 - abs(layer01 - trailCenter));
+  float trail = 0.34 * (1.0 - smoothstep(activeSpan * 1.2, activeSpan * 1.2 + activeSoft, trailDist));
+  float planeGate = (u_travelMode > 5.5 && u_travelMode < 6.5)
+                    ? 1.0
+                    : max(activeGate, trail);
+
+  float crossFade = max(u_crossFade, 0.001);
+  float along = smoothstep(0.0, crossFade, crossCoord) *
+                (1.0 - smoothstep(1.0 - crossFade, 1.0, crossCoord));
+
+  float depthDim = exp(-abs(layer - mid) * u_depthFade);
+  float lit = band * planeGate * along * u_illumBright;
+  float base = u_baseBright * depthDim;
+  float baseLuma = inside * lines * u_planeAlpha * base;
+  float litCore = inside * lines * u_planeAlpha * lit;
+  float glowSharp = mix(u_lineSharp, 0.18, clamp(u_lightGlowSpread, 0.0, 1.0));
+  float glowLines = pow(max(0.5 + 0.5 * cos(lineCoord * TAU), 0.0), glowSharp);
+  float glowFringe = max(glowLines - lines * 0.45, 0.0);
+  float glowLuma = inside * glowFringe * u_planeAlpha * lit * u_lightGlow;
+  float luma = baseLuma + litCore + glowLuma;
+  float edgeCoreMask = (1.0 - smoothstep(u_outlineWidth, u_outlineWidth + u_edgeSoft, abs(borderDist))) * inside;
+  float edgeHaloMask = 1.0 - smoothstep(
+    u_outlineWidth + u_edgeSoft,
+    edgeGlowReach,
+    abs(borderDist)
+  );
+  float perimeterCoord = angle01;
+  if (u_formMode < 0.5){
+    float totalPerimeter = max(4.0 * (u_gridW + u_gridH), 0.001);
+    float verticalDistance = abs(abs(q.x) - u_gridW);
+    float horizontalDistance = abs(abs(q.y) - u_gridH);
+    if (horizontalDistance <= verticalDistance){
+      perimeterCoord = (q.y < 0.0)
+                       ? (q.x + u_gridW) / totalPerimeter
+                       : (2.0 * u_gridW + 2.0 * u_gridH + (u_gridW - q.x)) / totalPerimeter;
+    } else {
+      perimeterCoord = (q.x > 0.0)
+                       ? (2.0 * u_gridW + q.y + u_gridH) / totalPerimeter
+                       : (4.0 * u_gridW + 2.0 * u_gridH + (u_gridH - q.y)) / totalPerimeter;
+    }
+  }
+  perimeterCoord = fract(perimeterCoord + 1.0);
+  float edgeHead = fract(u_edgePhase - layer * u_edgePlaneDelay);
+  if (u_edgeReverse > 0.5) edgeHead = 1.0 - edgeHead;
+  float edgeTrailDistance = fract(edgeHead - perimeterCoord + 1.0);
+  float edgeSweepGate = 1.0 - smoothstep(
+    max(u_edgeSweepLength, 0.001),
+    max(u_edgeSweepLength + u_edgeSweepFeather, 0.002),
+    edgeTrailDistance
+  );
+  float edgeHeadFeather = max(u_edgeSweepFeather, 0.0001);
+  edgeSweepGate *= 1.0 - smoothstep(
+    max(1.0 - edgeHeadFeather, 0.0),
+    1.0,
+    edgeTrailDistance
+  );
+  float edgeGate = mix(1.0, u_edgeBase + edgeSweepGate, u_edgeSweep);
+  float sceneEdge = u_edgeAccent * edgeCoreMask * depthDim * edgeGate;
+  float sceneEdgeGlow = u_edgeAccent * u_edgeGlow * edgeHaloMask * depthDim * edgeGate;
+  float outline = u_specMode * u_outlineBright *
+                  (1.0 - smoothstep(u_outlineWidth, u_outlineWidth + u_edgeSoft, abs(borderDist))) *
+                  inside * depthDim;
+  float sideSoft = max(u_outlineWidth * 2.5, u_edgeSoft);
+  float lowerEdge = (1.0 - smoothstep(sideSoft, sideSoft + u_edgeSoft, abs(q.y + u_gridH))) * inside;
+  float upperEdge = (1.0 - smoothstep(sideSoft, sideSoft + u_edgeSoft, abs(q.y - u_gridH))) * inside;
+  float leftEdge = (1.0 - smoothstep(sideSoft, sideSoft + u_edgeSoft, abs(q.x + u_gridW))) * inside;
+  float rightEdge = (1.0 - smoothstep(sideSoft, sideSoft + u_edgeSoft, abs(q.x - u_gridW))) * inside;
+  float frontPlane = 1.0 - smoothstep(0.05, 0.3, abs(layer - (u_layers - 1.0)));
+  float backPlane = 1.0 - smoothstep(0.05, 0.3, abs(layer));
+  vec2 centerUv = vec2((q.x / max(u_gridW, 0.001)), (q.y / max(u_gridH, 0.001)));
+  float centerSpot = (1.0 - smoothstep(0.08, 0.22, length(centerUv))) * inside;
+  float outerEdge = max(max(lowerEdge, upperEdge), max(leftEdge, rightEdge));
+  float startAngleDist = min(abs(angle01 - 0.0), 1.0 - abs(angle01 - 0.0));
+  float endAngleDist = min(abs(angle01 - 0.96), 1.0 - abs(angle01 - 0.96));
+  float ringStartEdge = (1.0 - smoothstep(0.025, 0.07, startAngleDist)) * edgeCoreMask;
+  float ringEndEdge = (1.0 - smoothstep(0.025, 0.07, endAngleDist)) * edgeCoreMask;
+  float strokeStartEdge = mix(leftEdge, ringStartEdge, step(0.5, u_strokeLayout));
+  float strokeEndEdge = mix(rightEdge, ringEndEdge, step(0.5, u_strokeLayout));
+  float entryEdge = lowerEdge;
+  float exitEdge = upperEdge;
+  if (u_travelMode > 0.5 && u_travelMode < 1.5){
+    entryEdge = strokeStartEdge;
+    exitEdge = strokeEndEdge;
+  } else if (u_travelMode > 1.5 && u_travelMode < 2.5){
+    entryEdge = max(lowerEdge, leftEdge);
+    exitEdge = max(upperEdge, rightEdge);
+  } else if (u_travelMode > 2.5 && u_travelMode < 3.5){
+    entryEdge = centerSpot;
+    exitEdge = max(leftEdge, rightEdge);
+  } else if (u_travelMode > 3.5 && u_travelMode < 4.5){
+    entryEdge = max(leftEdge, rightEdge);
+    exitEdge = centerSpot;
+  } else if (u_travelMode > 4.5 && u_travelMode < 5.5){
+    entryEdge = centerSpot;
+    exitEdge = outerEdge;
+  } else if (u_travelMode > 5.5 && u_travelMode < 6.5){
+    entryEdge = inside * backPlane;
+    exitEdge = inside * frontPlane;
+  } else if (u_travelMode > 6.5){
+    entryEdge = (mod(layer, 2.0) < 1.0) ? leftEdge : rightEdge;
+    exitEdge = (mod(layer, 2.0) < 1.0) ? rightEdge : leftEdge;
+  }
+  if (u_reverse > 0.5){
+    float swapEdge = entryEdge;
+    entryEdge = exitEdge;
+    exitEdge = swapEdge;
+  }
+  float hi = 0.0;
+  if (u_highlightId > 0.5 && u_highlightId < 1.5) hi = entryEdge;
+  else if (u_highlightId > 1.5 && u_highlightId < 2.5) hi = exitEdge;
+  else if (u_highlightId > 2.5 && u_highlightId < 3.5) hi = strokeStartEdge;
+  else if (u_highlightId > 3.5 && u_highlightId < 4.5) hi = strokeEndEdge;
+  else if (u_highlightId > 4.5 && u_highlightId < 5.5) hi = inside * frontPlane;
+  else if (u_highlightId > 5.5 && u_highlightId < 6.5) hi = inside * backPlane;
+  else if (u_highlightId > 6.5 && u_highlightId < 7.5) hi = band * along * inside;
+  else if (u_highlightId > 7.5 && u_highlightId < 8.5) hi = planeGate * inside;
+  float highlight = u_specMode * hi * 0.72 * depthDim;
+
+  vec3 layerTint = mix(u_tint, u_accentTint, clamp(u_depthColor * layer01, 0.0, 1.0));
+  return luma * layerTint + (sceneEdge + sceneEdgeGlow) * u_accentTint + (outline + highlight) * u_tint;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * u_res) / min(u_res.x, u_res.y);
+  float tf = tan(radians(u_fov) * 0.5);
+  vec3 ro = u_camPos;
+  vec3 rd = normalize(u_camForward + u_camRight * uv.x * tf + u_camUp * uv.y * tf);
+
+  float mid = (u_layers - 1.0) * 0.5;
+  vec3 acc = vec3(0.0);
+
+  for (int i = 0; i < MAX_LAYERS; i++){
+    if (float(i) >= u_layers) break;
+    float layer = float(i);
+    float z = (layer - mid) * u_layerGap;
+    if (abs(rd.z) < 0.0001) continue;
+    float t = (z - ro.z) / rd.z;
+    if (t <= 0.0) continue;
+    vec3 hit = ro + rd * t;
+    acc += planeContribution(hit, layer, mid);
+  }
+
+  vec3 col = u_bg + acc;
+  float r = length(uv);
+  float vig = 1.0 - u_vignette * smoothstep(u_vignetteSoft * 0.35, u_vignetteSoft, r);
+  col *= clamp(vig, 0.0, 1.0);
+  col = pow(max(col * u_exposure, 0.0), vec3(1.0 / max(u_gamma, 0.001)));
+  float n = hash21(gl_FragCoord.xy + fract(u_time) * vec2(41.0, 83.0));
+  col += (n - 0.5) * u_grain;
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+      const canvas = document.getElementById('screen');
+      const panel = document.getElementById('panel');
+      const skipLink = document.querySelector('.skip-link');
+      const modeReadout = document.getElementById('modeReadout');
+      const pages = new Map([...panel.querySelectorAll('[data-page]')].map(page => [page.dataset.page, page]));
+      const labelLayer = document.getElementById('labels');
+      const leaderSvg = document.getElementById('leaderSvg');
+      const errorBox = document.getElementById('error');
+      const statusBox = document.getElementById('status');
+      const feedbackStatus = document.getElementById('feedbackStatus');
+      const keepStudyButton = document.getElementById('keepStudy');
+      const passStudyButton = document.getElementById('passStudy');
+      const copyStudyButton = document.getElementById('copyStudy');
+      const feedbackButtons = [keepStudyButton, passStudyButton, copyStudyButton];
+      const freezeButton = document.getElementById('freeze');
+      const autoRotateButton = document.getElementById('autoRotate');
+      const autoRotateSpeed = document.getElementById('autoRotateSpeed');
+      const autoRotateValue = document.getElementById('autoRotateValue');
+      const DEG = Math.PI / 180;
+      const CUBE_HALF_SIDE = 0.24;
+      const CUBE_LAYERS = 10;
+      const CUBE_LAYER_GAP = (CUBE_HALF_SIDE * 2) / (CUBE_LAYERS - 1);
+
+      skipLink.addEventListener('click', event => {
+        event.preventDefault();
+        panel.querySelector('[role="tab"][aria-selected="true"]').focus();
+      });
+
+      const defaults = {
+        yaw: -4,
+        autoRotate: false,
+        autoRotateSpeed: 8,
+        pitch: -2,
+        distance: 2.38,
+        targetX: -0.08,
+        targetY: 0.025,
+        targetZ: 0,
+        fov: 34,
+        tilt: -20.5,
+        gridW: CUBE_HALF_SIDE,
+        gridH: CUBE_HALF_SIDE,
+        lines: 48,
+        lineSharp: 5.0,
+        formMode: 'box',
+        formCurve: 1,
+        strokeLayout: 'horizontal',
+        effectRecipe: 'clean',
+        patternMode: 'clean',
+        effectAmount: 0,
+        patternScale: 18,
+        lineWarp: 0,
+        depthColor: 0,
+        edgeAccent: 0,
+        edgeMotion: 'static',
+        edgePeriod: 3.2,
+        edgeSweepLength: 0.28,
+        edgeSweepFeather: 0.05,
+        edgePlaneDelay: 0.035,
+        edgeReverse: false,
+        edgeBase: 0,
+        edgeGlow: 0,
+        edgeGlowSpread: 0.45,
+        accentTint: '#2f8cff',
+        layers: 10,
+        layerGap: CUBE_LAYER_GAP,
+        layerSkewX: 0,
+        layerSkewY: 0,
+        baseBright: 0.012,
+        planeAlpha: 0.58,
+        edgeSoft: 0.018,
+        depthFade: 0.07,
+        period: 2.4,
+        bandWidth: 0.09,
+        bandSoft: 0.07,
+        activePlanes: 4.0,
+        planeDelay: 0.028,
+        crossFade: 0.06,
+        illumBright: 1.18,
+        lightGlow: 0,
+        lightGlowSpread: 0.55,
+        tail: 0.14,
+        travelMode: 'sweep',
+        sweepProfile: 'soft',
+        turnPoint: 0.34,
+        motionEase: 0.72,
+        sweepTrail: 0.22,
+        lineFill: false,
+        lineSegment: 0.055,
+        lineFeather: 0.035,
+        lineFalloff: 0.09,
+        fillHold: 0.12,
+        scanAttack: 0.16,
+        scanRelease: 0.24,
+        scanOpacity: 0.62,
+        rowSequence: true,
+        rowPercent: 0.18,
+        rowOffset: 0.09,
+        ladderFeather: 0.035,
+        scanCount: 1,
+        scanSpacing: 0.18,
+        pingpong: true,
+        reverse: true,
+        tint: '#d7d7e4',
+        bg: '#000000',
+        exposure: 1.05,
+        gamma: 1,
+        vignette: 0.25,
+        vignetteSoft: 0.78,
+        grain: 0.012,
+        specMode: false,
+        showLabels: false,
+        focusLabels: true,
+        outlineBright: 0.32,
+        outlineWidth: 0.004,
+        highlightPart: 'none',
+      };
+
+      const state = { ...defaults };
+      let activeMotionPreset = 'default';
+      let activeCameraPreset = 'default';
+      let frozen = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let simTime = 0;
+      let lastNow = performance.now();
+      const cameraPresets = {
+        default: { yaw: -4, pitch: -2, distance: 2.38, targetX: -0.08, targetY: 0.025, targetZ: 0, fov: 34, tilt: -20.5 },
+        front: { yaw: 0, pitch: 0, distance: 7.5, targetX: 0, targetY: 0, targetZ: 0, fov: 9, tilt: 0 },
+        edge: { yaw: 62, pitch: -3, distance: 2.05, targetX: 0, targetY: 0, targetZ: 0, fov: 34, tilt: -20.5 },
+        side: { yaw: 90, pitch: 0, distance: 2.05, targetX: 0, targetY: 0, targetZ: 0, fov: 34, tilt: -20.5 },
+        top: { yaw: -8, pitch: -68, distance: 2.15, targetX: 0, targetY: 0, targetZ: 0, fov: 36, tilt: -20.5 },
+        stack: { yaw: 42, pitch: -32, distance: 1.45, targetX: 0.02, targetY: 0, targetZ: 0, fov: 42, tilt: -20.5 },
+      };
+      const travelModes = [
+        { key: 'sweep', label: 'Band Sweep', shaderId: 0 },
+        { key: 'line', label: 'Line Travel', shaderId: 1, lineMode: true },
+        { key: 'diagonal', label: 'Diagonal', shaderId: 2 },
+        { key: 'center', label: 'Center Out', shaderId: 3 },
+        { key: 'edges', label: 'Edges In', shaderId: 4 },
+        { key: 'radial', label: 'Radial', shaderId: 5 },
+        { key: 'ladder', label: 'Plane Ladder', shaderId: 6 },
+        { key: 'alternate', label: 'Alternating Lines', shaderId: 7, lineMode: true },
+      ];
+      const sweepProfiles = [
+        { key: 'soft', label: 'Soft Band', shaderId: 0 },
+        { key: 'comet', label: 'Comet', shaderId: 1 },
+        { key: 'double', label: 'Double', shaderId: 2 },
+        { key: 'wave', label: 'Wave Train', shaderId: 3 },
+        { key: 'curtain', label: 'Curtain', shaderId: 4 },
+      ];
+      const sceneForms = [
+        { key: 'box', label: 'Box', shaderId: 0 },
+        { key: 'cylinder', label: 'Cylinder', shaderId: 1 },
+        { key: 'sphere', label: 'Sphere', shaderId: 2 },
+        { key: 'cone', label: 'Cone', shaderId: 3 },
+        { key: 'diamond', label: 'Diamond', shaderId: 4 },
+      ];
+      const strokeLayouts = [
+        { key: 'horizontal', label: 'Horizontal Lines', shaderId: 0 },
+        { key: 'circular', label: 'Concentric Rings', shaderId: 1 },
+      ];
+      const edgeMotionModes = [
+        { key: 'static', label: 'Static Accent', shaderId: 0 },
+        { key: 'perimeter', label: 'Perimeter Sweep', shaderId: 1 },
+      ];
+      const patternModes = [
+        { key: 'clean', label: 'Clean Strokes', shaderId: 0 },
+        { key: 'blocks', label: 'Rhythmic Blocks', shaderId: 1 },
+        { key: 'dashes', label: 'Rhythmic Dashes', shaderId: 2 },
+        { key: 'moire', label: 'Radial Moire', shaderId: 3 },
+      ];
+      const sceneEffects = {
+        clean: {
+          label: 'Clean',
+          values: { patternMode: 'clean', effectAmount: 0, patternScale: 18, lineWarp: 0, depthColor: 0, edgeAccent: 0, edgeMotion: 'static', edgeGlow: 0, edgeGlowSpread: 0.45, accentTint: '#2f8cff' },
+        },
+        electric: {
+          label: 'Electric Edge',
+          values: { patternMode: 'clean', effectAmount: 0.12, patternScale: 18, lineWarp: 0.025, depthColor: 0.92, edgeAccent: 0.46, edgeMotion: 'static', edgeGlow: 0, edgeGlowSpread: 0.45, accentTint: '#2f8cff' },
+        },
+        edgeChase: {
+          label: 'Edge Chase',
+          values: { patternMode: 'clean', effectAmount: 0.08, patternScale: 18, lineWarp: 0.02, depthColor: 0.42, edgeAccent: 0.62, edgeMotion: 'perimeter', edgePeriod: 3.2, edgeSweepLength: 0.34, edgeSweepFeather: 0.055, edgePlaneDelay: 0.035, edgeReverse: false, edgeBase: 0.18, edgeGlow: 0.82, edgeGlowSpread: 0.58, accentTint: '#2f8cff' },
+        },
+        rhythmic: {
+          label: 'Rhythmic Blocks',
+          values: { patternMode: 'blocks', effectAmount: 0.84, patternScale: 20, lineWarp: 0.035, depthColor: 0.08, edgeAccent: 0.05, edgeMotion: 'static', edgeGlow: 0, edgeGlowSpread: 0.45, accentTint: '#d7d4c8' },
+        },
+        moire: {
+          label: 'Radial Moire',
+          values: { patternMode: 'moire', effectAmount: 0.74, patternScale: 16, lineWarp: 0.32, depthColor: 0.18, edgeAccent: 0.08, edgeMotion: 'static', edgeGlow: 0, edgeGlowSpread: 0.45, accentTint: '#d8d8e6' },
+        },
+        hybrid: {
+          label: 'Hybrid',
+          values: { patternMode: 'blocks', effectAmount: 0.56, patternScale: 24, lineWarp: 0.18, depthColor: 0.72, edgeAccent: 0.3, edgeMotion: 'static', edgeGlow: 0, edgeGlowSpread: 0.45, accentTint: '#348bff' },
+        },
+      };
+      const travelModeByKey = new Map(travelModes.map(mode => [mode.key, mode]));
+      const sweepProfileByKey = new Map(sweepProfiles.map(profile => [profile.key, profile]));
+      const sceneFormByKey = new Map(sceneForms.map(form => [form.key, form]));
+      const strokeLayoutByKey = new Map(strokeLayouts.map(layout => [layout.key, layout]));
+      const edgeMotionModeByKey = new Map(edgeMotionModes.map(mode => [mode.key, mode]));
+      const patternModeByKey = new Map(patternModes.map(pattern => [pattern.key, pattern]));
+      const effectControlKeys = new Set([
+        'effectAmount', 'patternScale', 'lineWarp', 'depthColor', 'edgeAccent',
+        'edgeMotion', 'edgePeriod', 'edgeSweepLength', 'edgeSweepFeather',
+        'edgePlaneDelay', 'edgeReverse', 'edgeBase', 'edgeGlow', 'edgeGlowSpread', 'accentTint',
+      ]);
+      const isLineMode = () => Boolean(travelModeByKey.get(state.travelMode)?.lineMode);
+      const motionPresetKeys = [
+        'period', 'illumBright', 'lightGlow', 'lightGlowSpread', 'pingpong', 'turnPoint',
+        'motionEase', 'reverse', 'bandWidth', 'bandSoft', 'sweepTrail', 'lineFill',
+        'fillHold', 'lineSegment', 'lineFeather', 'lineFalloff', 'rowSequence',
+        'rowPercent', 'rowOffset', 'ladderFeather', 'scanCount', 'scanSpacing',
+        'scanOpacity', 'scanAttack', 'scanRelease', 'activePlanes', 'planeDelay',
+        'tail', 'travelMode', 'sweepProfile',
+      ];
+      const defaultMotionPreset = Object.fromEntries(motionPresetKeys.map(key => [key, defaults[key]]));
+      const motionPresets = {
+        default: {
+          label: 'Band Sweep',
+          values: { ...defaultMotionPreset },
+        },
+        line: {
+          label: 'Line Cascade',
+          values: {
+            ...defaultMotionPreset,
+            travelMode: 'line', lineFill: true, period: 2.4, pingpong: false, reverse: false,
+            activePlanes: 3.2, planeDelay: 0.055, tail: 0.12, illumBright: 1.42,
+            fillHold: 0.12, scanOpacity: 0.62, rowSequence: true,
+          },
+        },
+        double: {
+          label: 'Double Sweep',
+          values: {
+            ...defaultMotionPreset,
+            travelMode: 'diagonal', sweepProfile: 'double', period: 3.1, pingpong: false, reverse: false,
+            bandWidth: 0.055, bandSoft: 0.035, activePlanes: 5.2, planeDelay: 0.035,
+            illumBright: 1.05, tail: 0.08,
+          },
+        },
+        ladder: {
+          label: 'Ladder Sweep',
+          values: {
+            ...defaultMotionPreset,
+            travelMode: 'ladder', sweepProfile: 'comet', period: 2.8, pingpong: false, reverse: false,
+            bandWidth: 0.045, bandSoft: 0.03, sweepTrail: 0.3,
+            activePlanes: 10, planeDelay: 0, tail: 0, illumBright: 1.25,
+          },
+        },
+      };
+      const highlightParts = [
+        { key: 'none', label: 'None', shaderId: 0 },
+        { key: 'entry', label: 'Light Entry', shaderId: 1, labelId: 'label-entry' },
+        { key: 'exit', label: 'Light Exit', shaderId: 2, labelId: 'label-exit' },
+        { key: 'lineStart', label: 'Stroke Start', shaderId: 3, labelId: 'label-line-start' },
+        { key: 'lineEnd', label: 'Stroke End', shaderId: 4, labelId: 'label-line-end' },
+        { key: 'front', label: 'Front Plane', shaderId: 5, labelId: 'label-front' },
+        { key: 'back', label: 'Back Plane', shaderId: 6, labelId: 'label-back' },
+        { key: 'light', label: 'Light Volume', shaderId: 7, labelId: 'label-light' },
+        { key: 'active', label: 'Active Planes', shaderId: 8, labelId: 'label-active' },
+      ];
+      const highlightByKey = new Map(highlightParts.map(part => [part.key, part]));
+      const highlightByLabel = new Map(highlightParts.filter(part => part.labelId).map(part => [part.labelId, part]));
+
+      const groups = [
+        { name: 'Playback', page: 'motion', open: true, items: [
+          ['period', 0.4, 8, 0.01], ['illumBright', 0, 4, 0.01], ['pingpong', 'checkbox'],
+          ['turnPoint', 0.08, 0.92, 0.005], ['motionEase', 0, 1, 0.01], ['reverse', 'checkbox'],
+        ] },
+        { name: 'Light Glow', page: 'motion', open: true, meta: 'illumination only', items: [
+          ['lightGlow', 0, 3, 0.01], ['lightGlowSpread', 0, 1, 0.005],
+        ] },
+        { name: 'Sweep Shape', page: 'motion', open: true, items: [
+          ['bandWidth', 0.01, 0.35, 0.001], ['bandSoft', 0, 0.18, 0.001], ['sweepTrail', 0.02, 0.7, 0.005],
+        ] },
+        { name: 'Stroke Travel', page: 'motion', open: true, items: [
+          ['fillHold', 0, 0.55, 0.005], ['lineSegment', 0.01, 0.35, 0.001],
+          ['lineFeather', 0, 0.18, 0.001], ['lineFalloff', 0, 0.6, 0.005],
+        ] },
+        { name: 'Row Stagger', page: 'motion', open: true, meta: '50% handoff', items: [
+          ['rowSequence', 'checkbox'], ['rowPercent', 0.04, 0.5, 0.005], ['rowOffset', 0, 1, 0.005], ['ladderFeather', 0, 0.2, 0.005],
+        ] },
+        { name: 'Scan Layers', page: 'motion', open: true, meta: 'additive', items: [
+          ['scanCount', 1, 4, 1], ['scanSpacing', 0.02, 0.6, 0.005], ['scanOpacity', 0.05, 1, 0.005],
+          ['scanAttack', 0, 0.48, 0.005], ['scanRelease', 0, 0.48, 0.005],
+        ] },
+        { name: 'Plane Timing', page: 'motion', open: true, items: [
+          ['activePlanes', 0.5, 64, 0.1], ['planeDelay', 0, 0.25, 0.001], ['tail', 0, 0.5, 0.005],
+        ] },
+        { name: 'Geometry', page: 'scene', open: true, items: [
+          ['formCurve', 0.2, 3, 0.01], ['edgeSoft', 0.001, 0.08, 0.001],
+          ['tilt', -45, 45, 0.25], ['gridW', 0.1, 0.9, 0.005], ['gridH', 0.08, 0.65, 0.005],
+          ['lines', 8, 160, 1], ['lineSharp', 0.8, 14, 0.1], ['layers', 1, 64, 1],
+          ['layerGap', 0, 0.11, 0.001], ['layerSkewX', -3, 3, 0.01], ['layerSkewY', -3, 3, 0.01],
+        ] },
+        { name: 'Effect Controls', page: 'scene', open: true, items: [
+          ['effectAmount', 0, 1, 0.005], ['patternScale', 4, 48, 1], ['lineWarp', 0, 0.65, 0.005],
+          ['depthColor', 0, 1, 0.005], ['edgeAccent', 0, 1, 0.005],
+          ['edgeGlow', 0, 3, 0.01], ['edgeGlowSpread', 0, 1, 0.005], ['accentTint', 'color'],
+        ] },
+        { name: 'Edge Sweep', page: 'scene', open: true, meta: 'independent path', items: [
+          ['edgeBase', 0, 1, 0.005], ['edgePeriod', 0.4, 10, 0.01], ['edgeSweepLength', 0.02, 0.95, 0.005],
+          ['edgeSweepFeather', 0, 0.3, 0.005], ['edgePlaneDelay', 0, 0.25, 0.001], ['edgeReverse', 'checkbox'],
+        ] },
+        { name: 'Surface', page: 'scene', open: false, items: [
+          ['baseBright', 0, 0.25, 0.001], ['planeAlpha', 0, 2, 0.01], ['depthFade', 0, 0.5, 0.005], ['crossFade', 0.005, 0.25, 0.005],
+          ['tint', 'color'], ['bg', 'color'], ['exposure', 0.2, 3, 0.01], ['vignette', 0, 1.4, 0.01], ['grain', 0, 0.16, 0.001],
+        ] },
+        { name: 'Camera', page: 'scene', open: false, items: [
+          ['yaw', -180, 180, 0.5], ['pitch', -80, 80, 0.5], ['distance', 0.35, 12, 0.01],
+          ['targetX', -1, 1, 0.005], ['targetY', -1, 1, 0.005], ['targetZ', -0.7, 0.7, 0.005], ['fov', 4, 76, 0.5],
+        ] },
+        { name: 'Spec Mode', page: 'inspect', open: true, items: [
+          ['specMode', 'checkbox'], ['showLabels', 'checkbox'], ['focusLabels', 'checkbox'],
+          ['outlineBright', 0, 1.5, 0.01], ['outlineWidth', 0.001, 0.03, 0.001],
+        ] },
+      ];
+
+      const controlLabels = {
+        specMode: 'Spec Mode',
+        showLabels: 'Side Labels',
+        focusLabels: 'Focus Selection',
+        outlineBright: 'Outline Strength',
+        outlineWidth: 'Outline Width',
+        yaw: 'Orbit Left/Right',
+        pitch: 'Orbit Up/Down',
+        distance: 'Zoom Distance',
+        targetX: 'Pan X',
+        targetY: 'Pan Y',
+        targetZ: 'Pan Depth',
+        fov: 'Lens Width',
+        tilt: 'Object Rotation',
+        gridW: 'Plane Width',
+        gridH: 'Plane Height',
+        lines: 'Strokes Per Plane',
+        lineSharp: 'Line Crispness',
+        formCurve: 'Form Curve',
+        effectAmount: 'Pattern Strength',
+        patternScale: 'Pattern Density',
+        lineWarp: 'Line Curvature',
+        depthColor: 'Depth Duotone',
+        edgeAccent: 'Edge Accent',
+        edgeGlow: 'Edge Glow Strength',
+        edgeGlowSpread: 'Edge Glow Spread',
+        edgePeriod: 'Edge Loop Duration',
+        edgeBase: 'Static Edge Base',
+        edgeSweepLength: 'Edge Trail Length',
+        edgeSweepFeather: 'Edge Sweep Feather',
+        edgePlaneDelay: 'Edge Plane Stagger',
+        edgeReverse: 'Reverse Edge Path',
+        accentTint: 'Accent Color',
+        layers: 'Plane Count',
+        layerGap: 'Depth Gap',
+        layerSkewX: 'Depth Drift X',
+        layerSkewY: 'Depth Drift Y',
+        baseBright: 'Idle Brightness',
+        planeAlpha: 'Plane Opacity',
+        edgeSoft: 'Crop Softness',
+        depthFade: 'Depth Falloff',
+        period: 'Loop Duration',
+        bandWidth: 'Sweep Width',
+        bandSoft: 'Sweep Edge',
+        activePlanes: 'Lit Plane Span',
+        planeDelay: 'Plane Stagger',
+        crossFade: 'Side Fade',
+        illumBright: 'Light Strength',
+        lightGlow: 'Glow Strength',
+        lightGlowSpread: 'Glow Spread',
+        tail: 'Plane Trail',
+        turnPoint: 'Outbound Timing',
+        motionEase: 'Motion Ease',
+        sweepTrail: 'Comet Trail',
+        fillHold: 'Hold at Stroke End',
+        scanAttack: 'Brightness Attack',
+        scanRelease: 'Brightness Release',
+        scanOpacity: 'Layer Opacity',
+        lineSegment: 'Packet Length',
+        lineFeather: 'Packet Edge',
+        lineFalloff: 'Packet Trail',
+        scanCount: 'Concurrent Scans',
+        scanSpacing: 'Scan Offset',
+        rowSequence: 'Cascade Rows',
+        rowPercent: 'Row Band Size',
+        rowOffset: 'Starting Row',
+        ladderFeather: 'Row Blend',
+        pingpong: 'Return Pass',
+        reverse: 'Reverse Direction',
+        tint: 'Phosphor Tint',
+        bg: 'Background',
+        exposure: 'Exposure',
+        gamma: 'Gamma',
+        vignette: 'Vignette',
+        vignetteSoft: 'Vignette Size',
+        grain: 'Grain',
+      };
+      const controlHelp = {
+        period: 'Seconds per complete motion cycle.',
+        turnPoint: 'Share of the loop used to reach the far edge before returning.',
+        motionEase: 'Blends from constant-speed travel to a smooth arrival and departure.',
+        sweepTrail: 'Length of the light trailing behind the Comet profile.',
+        formCurve: 'Controls how sharply Sphere and Cone slices taper through depth.',
+        edgeSoft: 'Softness of the line crop at the selected form boundary.',
+        activePlanes: 'How many depth planes can carry the illumination at once.',
+        layers: 'Number of depth slices. Higher counts make forms smoother and require more GPU work.',
+        planeDelay: 'Cycle delay applied between each neighboring depth plane.',
+        fillHold: 'How long a completed line stays lit before its trailing edge clears it.',
+        rowPercent: 'Height of each adjacent row band. This also determines the spatial row step.',
+        rowOffset: 'Vertical center of the first row band.',
+        ladderFeather: 'Soft overlap between neighboring row bands.',
+        scanSpacing: 'Time offset between concurrent scans.',
+        scanOpacity: 'Brightness contributed by each transparent scan layer.',
+        lightGlow: 'Adds a broad halo around moving illumination without softening idle lines or outlines.',
+        lightGlowSpread: 'Controls how far the illumination halo expands around each lit line.',
+        effectAmount: 'Blends the selected line pattern into the base plane lines.',
+        patternScale: 'Horizontal repeat count used by Blocks and Dashes.',
+        lineWarp: 'Curves line positions near the center of every plane.',
+        depthColor: 'Mixes the accent color into planes as they advance through depth.',
+        edgeAccent: 'Adds an independent colored trace at each cropped plane boundary.',
+        edgeGlow: 'Adds a halo around the accent edge without changing Light Glow.',
+        edgeGlowSpread: 'Controls how far the accent halo extends inside and outside the cropped boundary.',
+        edgePeriod: 'Seconds for one independent trip around the full plane perimeter.',
+        edgeBase: 'Keeps the complete edge visible underneath the brighter moving perimeter trail.',
+        edgeSweepLength: 'Share of the perimeter retained as the luminous trail behind the edge head.',
+        edgeSweepFeather: 'Softens both the leading head and trailing end of the perimeter illumination.',
+        edgePlaneDelay: 'Independent phase delay between neighboring depth-plane edge sweeps.',
+      };
+
+      function titleize(key) {
+        return controlLabels[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
+      }
+
+      const percentControls = new Set([
+        'fillHold', 'scanAttack', 'scanRelease', 'scanOpacity', 'scanSpacing',
+        'rowPercent', 'rowOffset', 'ladderFeather', 'planeDelay', 'tail', 'crossFade',
+        'turnPoint', 'motionEase', 'sweepTrail',
+        'effectAmount', 'lineWarp', 'depthColor', 'edgeAccent',
+        'lightGlowSpread',
+        'edgeGlowSpread',
+        'edgeSweepLength', 'edgeSweepFeather', 'edgePlaneDelay',
+        'edgeBase',
+      ]);
+      const degreeControls = new Set(['yaw', 'pitch', 'tilt']);
+
+      function format(value, key = '') {
+        if (typeof value === 'boolean') return value ? 'on' : 'off';
+        if (typeof value === 'string') return value;
+        if (key === 'period' || key === 'edgePeriod') return `${value.toFixed(2).replace(/0$/, '')}s`;
+        if (percentControls.has(key)) {
+          const percent = value * 100;
+          return `${percent < 10 ? Number(percent.toFixed(1)) : Math.round(percent)}%`;
+        }
+        if (degreeControls.has(key)) return `${Number(value.toFixed(1))}°`;
+        if (Math.abs(value) >= 20 || Number.isInteger(value)) return String(Math.round(value));
+        return value.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+      }
+
+      function applyCameraPreset(name) {
+        Object.assign(state, cameraPresets[name]);
+        activeCameraPreset = name;
+        syncControls();
+      }
+
+      function applySceneEffect(name) {
+        const effect = sceneEffects[name];
+        if (!effect) return;
+        Object.assign(state, effect.values, { effectRecipe: name });
+        syncControls();
+      }
+
+      function applyMotionPreset(name) {
+        const preset = motionPresets[name];
+        if (!preset) return;
+        const inspection = {
+          specMode: state.specMode,
+          showLabels: state.showLabels,
+          focusLabels: state.focusLabels,
+          outlineBright: state.outlineBright,
+          outlineWidth: state.outlineWidth,
+          highlightPart: state.highlightPart,
+        };
+        Object.assign(state, preset.values, inspection);
+        activeMotionPreset = name;
+        simTime = 0;
+        syncControls();
+      }
+
+      function applyCubeGeometry() {
+        state.gridW = CUBE_HALF_SIDE;
+        state.gridH = CUBE_HALF_SIDE;
+        state.layers = CUBE_LAYERS;
+        state.layerGap = CUBE_LAYER_GAP;
+        state.layerSkewX = 0;
+        state.layerSkewY = 0;
+        syncControls();
+      }
+
+      function selectHighlight(key) {
+        state.highlightPart = key;
+        if (key !== 'none') {
+          state.specMode = true;
+          state.showLabels = true;
+        }
+        syncControls();
+        syncHighlightButtons();
+      }
+
+      function summaryNode(name, meta = '') {
+        const summary = document.createElement('summary');
+        const label = document.createElement('span');
+        label.className = 'summary-label';
+        const text = document.createElement('span');
+        text.textContent = name;
+        label.appendChild(text);
+        if (meta) {
+          const metaEl = document.createElement('span');
+          metaEl.className = 'section-meta';
+          metaEl.textContent = meta;
+          label.appendChild(metaEl);
+        }
+        summary.appendChild(label);
+        const marker = document.createElement('span');
+        marker.className = 'summary-marker';
+        marker.setAttribute('aria-hidden', 'true');
+        summary.appendChild(marker);
+        return summary;
+      }
+
+      function setTab(name) {
+        for (const [pageName, page] of pages) page.hidden = pageName !== name;
+        for (const button of panel.querySelectorAll('[data-tab]')) {
+          const selected = button.dataset.tab === name;
+          button.setAttribute('aria-selected', String(selected));
+          button.tabIndex = selected ? 0 : -1;
+        }
+      }
+
+      function makeSegment(labelText, choices, datasetKey, onSelect) {
+        const block = document.createElement('div');
+        block.className = 'mode-block';
+        const label = document.createElement('p');
+        label.className = 'mode-label';
+        label.textContent = labelText;
+        const segmented = document.createElement('div');
+        segmented.className = 'segmented';
+        segmented.setAttribute('role', 'group');
+        segmented.setAttribute('aria-label', labelText);
+        for (const choice of choices) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = choice.label;
+          button.dataset[datasetKey] = choice.value;
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => {
+            onSelect(choice.value);
+            syncControls();
+          });
+          segmented.appendChild(button);
+        }
+        block.append(label, segmented);
+        return block;
+      }
+
+      function makeModePanel() {
+        const motionPage = pages.get('motion');
+        const travel = makeSegment('Travel mode', travelModes.map(mode => ({
+          label: mode.label,
+          value: mode.key,
+        })), 'travelMode', value => {
+          state.travelMode = value;
+          activeMotionPreset = '';
+        });
+        travel.id = 'travelModeBlock';
+        motionPage.appendChild(travel);
+
+        const shape = makeSegment('Stroke behavior', [
+          { label: 'Packet', value: 'packet' },
+          { label: 'Fill', value: 'fill' },
+        ], 'lineMode', value => {
+          state.lineFill = value === 'fill';
+          if (state.lineFill) state.pingpong = false;
+          activeMotionPreset = '';
+        });
+        shape.id = 'lineBehaviorBlock';
+        motionPage.appendChild(shape);
+
+        const profile = makeSegment('Sweep profile', sweepProfiles.map(item => ({
+          label: item.label,
+          value: item.key,
+        })), 'sweepProfile', value => {
+          state.sweepProfile = value;
+          activeMotionPreset = '';
+        });
+        profile.id = 'sweepProfileBlock';
+        motionPage.appendChild(profile);
+      }
+
+      function makeMotionPresetPanel() {
+        const details = document.createElement('details');
+        details.open = true;
+        details.appendChild(summaryNode('Motion Presets', 'sweep variants'));
+        const grid = document.createElement('div');
+        grid.className = 'highlight-grid preset-grid';
+        for (const [key, preset] of Object.entries(motionPresets)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = preset.label;
+          button.dataset.motionPreset = key;
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => applyMotionPreset(key));
+          grid.appendChild(button);
+        }
+        details.appendChild(grid);
+        pages.get('motion').appendChild(details);
+      }
+
+      function makeSceneFormPanel() {
+        const form = makeSegment('Scene form', sceneForms.map(item => ({
+          label: item.label,
+          value: item.key,
+        })), 'formMode', value => {
+          state.formMode = value;
+        });
+        form.id = 'sceneFormBlock';
+        pages.get('scene').appendChild(form);
+
+        const strokes = makeSegment('Stroke Layout', strokeLayouts.map(item => ({
+          label: item.label,
+          value: item.key,
+        })), 'strokeLayout', value => {
+          state.strokeLayout = value;
+        });
+        strokes.id = 'strokeLayoutBlock';
+        pages.get('scene').appendChild(strokes);
+      }
+
+      function makeSceneEffectPanel() {
+        const details = document.createElement('details');
+        details.open = true;
+        details.appendChild(summaryNode('Scene Effects', 'scene recipes'));
+
+        const recipes = document.createElement('div');
+        recipes.className = 'highlight-grid preset-grid';
+        recipes.setAttribute('role', 'group');
+        recipes.setAttribute('aria-label', 'Scene effect recipes');
+        for (const [key, effect] of Object.entries(sceneEffects)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = effect.label;
+          button.dataset.sceneEffect = key;
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => applySceneEffect(key));
+          recipes.appendChild(button);
+        }
+        details.appendChild(recipes);
+
+        const pattern = makeSegment('Stroke Pattern', patternModes.map(item => ({
+          label: item.label,
+          value: item.key,
+        })), 'patternMode', value => {
+          state.patternMode = value;
+          state.effectRecipe = 'custom';
+          if (value !== 'clean' && state.effectAmount === 0) state.effectAmount = 0.65;
+        });
+        pattern.id = 'linePatternBlock';
+        details.appendChild(pattern);
+
+        const edgeMotion = makeSegment('Edge Motion', edgeMotionModes.map(item => ({
+          label: item.label,
+          value: item.key,
+        })), 'edgeMotion', value => {
+          state.edgeMotion = value;
+          state.effectRecipe = 'custom';
+        });
+        edgeMotion.id = 'edgeMotionBlock';
+        details.appendChild(edgeMotion);
+        pages.get('scene').appendChild(details);
+      }
+
+      function makePresetPanel() {
+        const details = document.createElement('details');
+        details.open = true;
+        details.appendChild(summaryNode('Camera Views'));
+
+        const grid = document.createElement('div');
+        grid.className = 'view-grid';
+        for (const [name] of Object.entries(cameraPresets)) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = name[0].toUpperCase() + name.slice(1);
+          button.dataset.cameraPreset = name;
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => applyCameraPreset(name));
+          grid.appendChild(button);
+        }
+        details.appendChild(grid);
+
+        const cubeButton = document.createElement('button');
+        cubeButton.type = 'button';
+        cubeButton.textContent = 'Exact Cube Geometry';
+        cubeButton.className = 'wide-action';
+        cubeButton.title = 'Set Plane Width = Plane Height and Depth Gap = full side / (Plane Count - 1).';
+        cubeButton.addEventListener('click', applyCubeGeometry);
+        details.appendChild(cubeButton);
+        pages.get('scene').appendChild(details);
+      }
+
+      function makeHighlightPanel() {
+        const details = document.createElement('details');
+        details.open = true;
+        details.appendChild(summaryNode('Highlight Part'));
+
+        const grid = document.createElement('div');
+        grid.className = 'highlight-grid';
+        for (const part of highlightParts) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = part.label;
+          button.dataset.highlight = part.key;
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => selectHighlight(part.key));
+          grid.appendChild(button);
+        }
+        details.appendChild(grid);
+        pages.get('inspect').appendChild(details);
+      }
+
+      function makeControls() {
+        makeModePanel();
+        makeMotionPresetPanel();
+        makeSceneFormPanel();
+        makeSceneEffectPanel();
+        makePresetPanel();
+        for (const group of groups) {
+          const { name, page, open, meta, items } = group;
+          const details = document.createElement('details');
+          details.open = open;
+          details.dataset.group = name;
+          details.appendChild(summaryNode(name, meta));
+
+          for (const item of items) {
+            const [key, a, b, step] = item;
+            const row = document.createElement('div');
+            row.className = 'control';
+            row.dataset.control = key;
+            const label = document.createElement('label');
+            label.textContent = titleize(key);
+            label.htmlFor = `ctrl-${key}`;
+            if (controlHelp[key]) label.title = controlHelp[key];
+            const output = document.createElement('output');
+            output.textContent = format(state[key], key);
+
+            let input;
+            if (a === 'checkbox') {
+              row.classList.add('is-toggle');
+              input = document.createElement('input');
+              input.type = 'checkbox';
+              input.checked = state[key];
+              input.addEventListener('input', () => {
+                state[key] = input.checked;
+                if (page === 'motion') activeMotionPreset = '';
+                if (effectControlKeys.has(key)) state.effectRecipe = 'custom';
+                output.textContent = format(state[key], key);
+                syncConditionalUI();
+              });
+            } else if (a === 'color') {
+              input = document.createElement('input');
+              input.type = 'color';
+              input.value = state[key];
+              input.addEventListener('input', () => {
+                state[key] = input.value;
+                if (page === 'motion') activeMotionPreset = '';
+                if (effectControlKeys.has(key)) state.effectRecipe = 'custom';
+                output.textContent = format(state[key], key);
+                syncConditionalUI();
+              });
+            } else {
+              input = document.createElement('input');
+              input.type = 'range';
+              input.min = a;
+              input.max = b;
+              input.step = step;
+              input.value = state[key];
+              input.addEventListener('input', () => {
+                state[key] = Number(input.value);
+                if (cameraControlKeys.has(key)) {
+                  activeCameraPreset = '';
+                  syncCameraPresetButtons();
+                }
+                if (page === 'motion') activeMotionPreset = '';
+                if (effectControlKeys.has(key)) state.effectRecipe = 'custom';
+                output.textContent = format(state[key], key);
+                input.setAttribute('aria-valuetext', format(state[key], key));
+                syncConditionalUI();
+              });
+            }
+            input.id = `ctrl-${key}`;
+            input.name = key;
+            input.autocomplete = 'off';
+            input.dataset.key = key;
+            output.htmlFor = input.id;
+            if (input.type === 'range') input.setAttribute('aria-valuetext', format(state[key], key));
+            let help;
+            if (controlHelp[key]) {
+              input.title = controlHelp[key];
+              help = document.createElement('span');
+              help.className = 'sr-only';
+              help.id = `ctrl-${key}-help`;
+              help.textContent = controlHelp[key];
+              input.setAttribute('aria-describedby', help.id);
+            }
+            row.append(label, input, output);
+            if (help) row.appendChild(help);
+            details.appendChild(row);
+          }
+          pages.get(page).appendChild(details);
+        }
+        makeHighlightPanel();
+
+        for (const button of panel.querySelectorAll('[data-tab]')) {
+          button.addEventListener('click', () => setTab(button.dataset.tab));
+          button.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const tabs = [...panel.querySelectorAll('[data-tab]')];
+            let next;
+            if (event.key === 'Home') next = tabs[0];
+            else if (event.key === 'End') next = tabs[tabs.length - 1];
+            else {
+              const direction = event.key === 'ArrowRight' ? 1 : -1;
+              next = tabs[(tabs.indexOf(button) + direction + tabs.length) % tabs.length];
+            }
+            setTab(next.dataset.tab);
+            next.focus();
+          });
+        }
+      }
+
+      const cameraControlKeys = new Set([
+        'yaw', 'pitch', 'distance', 'targetX', 'targetY', 'targetZ', 'fov', 'tilt',
+      ]);
+
+      function syncCameraPresetButtons() {
+        for (const button of panel.querySelectorAll('[data-camera-preset]')) {
+          const selected = button.dataset.cameraPreset === activeCameraPreset;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+      }
+
+      function syncInputValues(keys = null) {
+        for (const input of panel.querySelectorAll('input')) {
+          const key = input.dataset.key;
+          if (keys && !keys.has(key)) continue;
+          if (input.type === 'checkbox') input.checked = state[key];
+          else input.value = state[key];
+          const formatted = format(state[key], key);
+          input.parentElement.querySelector('output').textContent = formatted;
+          if (input.type === 'range') input.setAttribute('aria-valuetext', formatted);
+        }
+      }
+
+      function syncControls() {
+        syncInputValues();
+        syncConditionalUI();
+        syncHighlightButtons();
+        syncCameraPresetButtons();
+      }
+
+      function syncCameraControls() {
+        syncInputValues(cameraControlKeys);
+        syncCameraPresetButtons();
+      }
+
+      function syncConditionalUI() {
+        const lineMode = isLineMode();
+        const groupVisible = {
+          'Sweep Shape': !lineMode,
+          'Stroke Travel': lineMode,
+          'Row Stagger': lineMode,
+          'Scan Layers': lineMode,
+          'Plane Timing': state.travelMode !== 'ladder',
+          'Edge Sweep': state.edgeMotion === 'perimeter',
+        };
+        for (const details of panel.querySelectorAll('[data-group]')) {
+          const visible = groupVisible[details.dataset.group];
+          details.classList.toggle('conditional-hidden', visible === false);
+        }
+
+        const controlVisible = {
+          pingpong: !lineMode || !state.lineFill,
+          turnPoint: state.pingpong && (!lineMode || !state.lineFill),
+          fillHold: lineMode && state.lineFill,
+          lineSegment: lineMode && !state.lineFill,
+          lineFeather: lineMode && !state.lineFill,
+          lineFalloff: lineMode && !state.lineFill,
+          sweepTrail: !lineMode && state.sweepProfile === 'comet',
+          formCurve: state.formMode === 'sphere' || state.formMode === 'cone',
+          rowPercent: state.rowSequence,
+          rowOffset: state.rowSequence,
+          ladderFeather: state.rowSequence,
+        };
+        for (const row of panel.querySelectorAll('[data-control]')) {
+          const visible = controlVisible[row.dataset.control];
+          row.classList.toggle('conditional-hidden', visible === false);
+        }
+
+        const behavior = document.getElementById('lineBehaviorBlock');
+        behavior.classList.toggle('conditional-hidden', !lineMode);
+        const profiles = document.getElementById('sweepProfileBlock');
+        profiles.classList.toggle('conditional-hidden', lineMode);
+        for (const button of panel.querySelectorAll('[data-travel-mode]')) {
+          const selected = button.dataset.travelMode === state.travelMode;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-line-mode]')) {
+          const selected = button.dataset.lineMode === (state.lineFill ? 'fill' : 'packet');
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-sweep-profile]')) {
+          const selected = button.dataset.sweepProfile === state.sweepProfile;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-form-mode]')) {
+          const selected = button.dataset.formMode === state.formMode;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-stroke-layout]')) {
+          const selected = button.dataset.strokeLayout === state.strokeLayout;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-pattern-mode]')) {
+          const selected = button.dataset.patternMode === state.patternMode;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-edge-motion]')) {
+          const selected = button.dataset.edgeMotion === state.edgeMotion;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-scene-effect]')) {
+          const selected = button.dataset.sceneEffect === state.effectRecipe;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        for (const button of panel.querySelectorAll('[data-motion-preset]')) {
+          const selected = button.dataset.motionPreset === activeMotionPreset;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+        const travelLabel = travelModeByKey.get(state.travelMode)?.label || 'Band Sweep';
+        const profileLabel = sweepProfileByKey.get(state.sweepProfile)?.label || 'Soft Band';
+        modeReadout.textContent = lineMode
+          ? `${travelLabel} / ${state.lineFill ? 'Fill' : 'Packet'}${state.rowSequence ? ' / Rows' : ''}`
+          : `${travelLabel} / ${profileLabel}`;
+      }
+
+      function syncHighlightButtons() {
+        for (const button of panel.querySelectorAll('[data-highlight]')) {
+          const selected = button.dataset.highlight === state.highlightPart;
+          button.classList.toggle('on', selected);
+          button.setAttribute('aria-pressed', String(selected));
+        }
+      }
+
+      function showError(message) {
+        errorBox.hidden = false;
+        errorBox.textContent = message;
+      }
+
+      function compile(gl, type, src) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+          const log = gl.getShaderInfoLog(shader);
+          gl.deleteShader(shader);
+          throw new Error(log);
+        }
+        return shader;
+      }
+
+      function createRenderer() {
+        const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true });
+        if (!gl) throw new Error('WebGL2 is not available. Try a current browser with hardware acceleration enabled.');
+        const vs = compile(gl, gl.VERTEX_SHADER, VERT);
+        const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+        const program = gl.createProgram();
+        gl.attachShader(program, vs);
+        gl.attachShader(program, fs);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        gl.useProgram(program);
+
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+        const locs = new Map();
+        const loc = name => {
+          if (!locs.has(name)) locs.set(name, gl.getUniformLocation(program, name));
+          return locs.get(name);
+        };
+
+        return { gl, loc };
+      }
+
+      function hexToRgb(hex) {
+        let h = hex.replace('#', '');
+        if (h.length === 3) h = h.replace(/./g, c => c + c);
+        const n = parseInt(h.slice(0, 6), 16) || 0;
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      function normalize(v) {
+        const l = Math.hypot(v[0], v[1], v[2]) || 1;
+        return [v[0] / l, v[1] / l, v[2] / l];
+      }
+
+      function cross(a, b) {
+        return [
+          a[1] * b[2] - a[2] * b[1],
+          a[2] * b[0] - a[0] * b[2],
+          a[0] * b[1] - a[1] * b[0],
+        ];
+      }
+
+      function add(a, b, s = 1) {
+        return [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+      }
+
+      function sub(a, b) {
+        return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+      }
+
+      function dot(a, b) {
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      }
+
+      const labelSpecs = [
+        { id: 'label-along', text: 'Along / line length: ask for shorter, longer, edge fade, or draw direction.', dx: 150, dy: 12 },
+        { id: 'label-lines', text: 'Line index / plane height: ask for wider band, fewer lines, sharper lines, or sweep direction.', dx: 0, dy: -72 },
+        { id: 'label-depth', text: 'Depth / layers: ask for more planes, bigger depth gap, stronger overlap, or less active planes.', dx: 118, dy: 82 },
+        { id: 'label-light', text: 'Light volume: ask for narrower band, more tail, faster transfer, or fewer active planes.', dx: -92, dy: -74 },
+        { id: 'label-active', text: 'Active planes: the few slices currently catching the light.', edge: true, dx: -126, dy: 44 },
+        { id: 'label-entry', text: 'Sweep entry edge', edge: true, dx: -96, dy: 54 },
+        { id: 'label-exit', text: 'Sweep exit edge', edge: true, dx: 88, dy: -50 },
+        { id: 'label-line-start', text: 'Line start edge', edge: true, dx: -116, dy: -34 },
+        { id: 'label-line-end', text: 'Line end edge', edge: true, dx: 110, dy: 36 },
+        { id: 'label-front', text: 'Front plane', edge: true, dx: 92, dy: 64 },
+        { id: 'label-back', text: 'Back plane', edge: true, dx: -106, dy: -54 },
+      ];
+
+      const labelEls = new Map();
+      const leaderEls = new Map();
+      const svgNS = 'http://www.w3.org/2000/svg';
+      for (const spec of labelSpecs) {
+        const line = document.createElementNS(svgNS, 'line');
+        line.classList.add('leader-line');
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.classList.add('leader-dot');
+        dot.setAttribute('r', '3');
+        leaderSvg.append(line, dot);
+        leaderEls.set(spec.id, { line, dot, spec });
+
+        const part = highlightByLabel.get(spec.id);
+        const el = document.createElement(part ? 'button' : 'div');
+        if (part) {
+          el.type = 'button';
+          el.setAttribute('aria-pressed', 'false');
+        }
+        el.className = spec.edge ? 'spec-label edge' : 'spec-label';
+        el.id = spec.id;
+        el.textContent = spec.text;
+        if (part) el.addEventListener('click', () => selectHighlight(part.key));
+        labelLayer.appendChild(el);
+        labelEls.set(spec.id, el);
+      }
+
+      function localToWorld(qx, qy, layerIndex) {
+        const mid = (Math.round(state.layers) - 1) * 0.5;
+        const z = (layerIndex - mid) * state.layerGap;
+        const a = state.tilt * DEG;
+        const x = Math.cos(a) * qx - Math.sin(a) * qy + state.layerSkewX * z;
+        const y = Math.sin(a) * qx + Math.cos(a) * qy + state.layerSkewY * z;
+        return [x, y, z];
+      }
+
+      function project(point, cam) {
+        const v = sub(point, cam.pos);
+        const depth = dot(v, cam.forward);
+        if (depth <= 0.001) return null;
+        const shortAxis = Math.min(innerWidth, innerHeight);
+        const tf = Math.tan((state.fov * DEG) * 0.5);
+        const nx = dot(v, cam.right) / (depth * tf);
+        const ny = dot(v, cam.up) / (depth * tf);
+        const x = innerWidth * 0.5 + nx * shortAxis;
+        const y = innerHeight * 0.5 - ny * shortAxis;
+        if (x < -innerWidth * 0.25 || x > innerWidth * 1.25 || y < -innerHeight * 0.25 || y > innerHeight * 1.25) return null;
+        return [x, y];
+      }
+
+      function updateLabels(cam) {
+        const visible = state.showLabels || state.specMode;
+        labelLayer.style.display = visible ? 'block' : 'none';
+        leaderSvg.style.display = visible ? 'block' : 'none';
+        if (!visible) {
+          for (const el of labelEls.values()) el.style.display = 'none';
+          for (const { line, dot } of leaderEls.values()) {
+            line.style.display = 'none';
+            dot.style.display = 'none';
+          }
+          return;
+        }
+
+        const layers = Math.round(state.layers);
+        const mid = (layers - 1) * 0.5;
+        const activeLayer = Math.min(layers - 1, Math.max(0, mid + state.activePlanes * 0.35));
+        const lineMode = isLineMode();
+        const ringLayout = state.strokeLayout === 'circular';
+        const travelLabel = travelModeByKey.get(state.travelMode)?.label || 'Band Sweep';
+        const profileLabel = sweepProfileByKey.get(state.sweepProfile)?.label || 'Soft Band';
+        let pathStart = localToWorld(0, -state.gridH * 1.12, mid);
+        let pathEnd = localToWorld(0, state.gridH * 1.12, mid);
+        let startName = 'lower edge';
+        let endName = 'upper edge';
+        if (lineMode && ringLayout) {
+          pathStart = localToWorld(state.gridW * 0.72, 0, mid);
+          pathEnd = localToWorld(state.gridW * 0.7, -state.gridH * 0.14, mid);
+          startName = 'ring angle start';
+          endName = 'ring loop return';
+        } else if (lineMode) {
+          pathStart = localToWorld(-state.gridW * 1.12, 0, mid);
+          pathEnd = localToWorld(state.gridW * 1.12, 0, mid);
+          startName = state.travelMode === 'alternate' ? 'alternating line starts' : 'line start';
+          endName = state.travelMode === 'alternate' ? 'alternating line ends' : 'line end';
+        } else if (state.travelMode === 'diagonal') {
+          pathStart = localToWorld(-state.gridW * 1.05, -state.gridH * 1.05, mid);
+          pathEnd = localToWorld(state.gridW * 1.05, state.gridH * 1.05, mid);
+          startName = 'lower-left corner';
+          endName = 'upper-right corner';
+        } else if (state.travelMode === 'center') {
+          pathStart = localToWorld(0, 0, mid);
+          pathEnd = localToWorld(state.gridW * 1.12, 0, mid);
+          startName = 'center';
+          endName = 'outer edges';
+        } else if (state.travelMode === 'edges') {
+          pathStart = localToWorld(state.gridW * 1.12, 0, mid);
+          pathEnd = localToWorld(0, 0, mid);
+          startName = 'outer edges';
+          endName = 'center';
+        } else if (state.travelMode === 'radial') {
+          pathStart = localToWorld(0, 0, mid);
+          pathEnd = localToWorld(state.gridW * 1.05, state.gridH * 1.05, mid);
+          startName = 'center';
+          endName = 'outer corners';
+        } else if (state.travelMode === 'ladder') {
+          pathStart = localToWorld(0, 0, 0);
+          pathEnd = localToWorld(0, 0, layers - 1);
+          startName = 'back plane';
+          endName = 'front plane';
+        }
+        if (state.reverse) {
+          [pathStart, pathEnd] = [pathEnd, pathStart];
+          [startName, endName] = [endName, startName];
+        }
+        const points = {
+          'label-along': localToWorld(state.gridW * 1.18, ringLayout ? state.gridH * 0.35 : 0, mid),
+          'label-lines': localToWorld(0, state.gridH * 1.18, mid),
+          'label-depth': localToWorld(state.gridW * 0.88, -state.gridH * 0.82, layers - 1),
+          'label-light': localToWorld(-state.gridW * 0.42, state.gridH * 0.18, Math.min(layers - 1, mid + state.activePlanes * 0.5)),
+          'label-active': localToWorld(-state.gridW * 0.18, -state.gridH * 0.16, activeLayer),
+          'label-entry': pathStart,
+          'label-exit': pathEnd,
+          'label-line-start': ringLayout ? localToWorld(state.gridW * 0.72, 0, mid) : localToWorld(-state.gridW * 1.12, 0, mid),
+          'label-line-end': ringLayout ? localToWorld(state.gridW * 0.7, -state.gridH * 0.14, mid) : localToWorld(state.gridW * 1.12, 0, mid),
+          'label-front': localToWorld(state.gridW * 0.7, -state.gridH * 0.64, layers - 1),
+          'label-back': localToWorld(-state.gridW * 0.7, state.gridH * 0.64, 0),
+        };
+        labelEls.get('label-entry').textContent = `Travel entry: ${startName}`;
+        labelEls.get('label-exit').textContent = `Travel exit: ${endName}`;
+        labelEls.get('label-along').textContent = ringLayout
+          ? 'Along / ring angle: ask for clockwise, counterclockwise, shorter arc, or a longer trail.'
+          : 'Along / stroke length: ask for shorter, longer, edge fade, or draw direction.';
+        labelEls.get('label-lines').textContent = ringLayout
+          ? 'Stroke index / radius: ask for fewer rings, wider spacing, sharper rings, or radial row order.'
+          : 'Stroke index / plane height: ask for a wider band, fewer strokes, sharper strokes, or sweep direction.';
+        labelEls.get('label-line-start').textContent = ringLayout ? 'Ring path start / angle 0' : 'Stroke start / left edge';
+        labelEls.get('label-line-end').textContent = ringLayout ? 'Ring loop return / angle 360' : 'Stroke end / right edge';
+        labelEls.get('label-front').textContent = 'Front depth plane';
+        labelEls.get('label-back').textContent = 'Back depth plane';
+        labelEls.get('label-active').textContent = 'Active plane cluster';
+        labelEls.get('label-light').textContent = lineMode
+          ? (state.lineFill
+            ? `${ringLayout ? 'Fill-ring' : 'Fill-stroke'} scan: draws 0-100%, then the trailing edge clears to the end`
+            : (state.rowSequence
+              ? `${ringLayout ? 'Ring' : 'Stroke'}-travel packet with overlapping ${ringLayout ? 'radial' : 'row'} handoffs`
+              : `${ringLayout ? 'Ring' : 'Stroke'}-travel packet moving along each stroke`))
+          : `${travelLabel} with ${profileLabel} profile`;
+        const panelRect = panel.getBoundingClientRect();
+        const barRect = document.querySelector('.bar').getBoundingClientRect();
+        const rightBound = panelRect.left > innerWidth * 0.55 ? panelRect.left - 8 : innerWidth - 8;
+        const bottomBound = Math.min(innerHeight - 8, barRect.top - 8);
+        const selected = highlightByKey.get(state.highlightPart);
+        const selectedLabel = selected?.labelId;
+        const candidates = [];
+
+        for (const [id, point] of Object.entries(points)) {
+          const el = labelEls.get(id);
+          const leader = leaderEls.get(id);
+          if (state.focusLabels && selectedLabel && id !== selectedLabel) {
+            el.style.display = 'none';
+            leader.line.style.display = 'none';
+            leader.dot.style.display = 'none';
+            continue;
+          }
+          const anchor = project(point, cam);
+          if (!anchor) {
+            el.style.display = 'none';
+            leader.line.style.display = 'none';
+            leader.dot.style.display = 'none';
+            continue;
+          }
+          const spec = leader.spec;
+          candidates.push({ id, el, leader, spec, anchor, width: spec.edge ? 170 : 220, height: spec.edge ? 52 : 82 });
+        }
+
+        const placed = [];
+        const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max));
+        const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+          * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        candidates.sort((a, b) => Number(b.spec.edge) - Number(a.spec.edge));
+
+        for (const item of candidates) {
+          const desiredX = item.anchor[0] + (item.spec.dx || 0);
+          const desiredY = item.anchor[1] + (item.spec.dy || 0);
+          const offsets = [[0, 0]];
+          for (let ring = 1; ring <= 8; ring++) {
+            const dx = ring * 96;
+            const dy = ring * 42;
+            offsets.push([0, -dy], [0, dy], [-dx, 0], [dx, 0], [-dx, -dy], [dx, -dy], [-dx, dy], [dx, dy]);
+          }
+
+          let best;
+          for (const [offsetX, offsetY] of offsets) {
+            const x = clamp(desiredX + offsetX, item.width * 0.5 + 8, rightBound - item.width * 0.5);
+            const y = clamp(desiredY + offsetY, item.height * 0.5 + 8, bottomBound - item.height * 0.5);
+            const rect = {
+              left: x - item.width * 0.5 - 4,
+              right: x + item.width * 0.5 + 4,
+              top: y - item.height * 0.5 - 4,
+              bottom: y + item.height * 0.5 + 4,
+            };
+            const overlap = placed.reduce((sum, other) => sum + overlapArea(rect, other), 0);
+            const score = overlap * 1000 + Math.hypot(x - desiredX, y - desiredY);
+            if (!best || score < best.score) best = { x, y, rect, score };
+            if (overlap === 0) break;
+          }
+
+          placed.push(best.rect);
+          item.el.style.display = 'block';
+          item.el.classList.toggle('selected', item.id === selectedLabel);
+          if (item.el.matches('button')) item.el.setAttribute('aria-pressed', String(item.id === selectedLabel));
+          item.el.style.left = `${best.x}px`;
+          item.el.style.top = `${best.y}px`;
+
+          item.leader.line.style.display = 'block';
+          item.leader.dot.style.display = 'block';
+          item.leader.line.setAttribute('x1', item.anchor[0]);
+          item.leader.line.setAttribute('y1', item.anchor[1]);
+          item.leader.line.setAttribute('x2', best.x);
+          item.leader.line.setAttribute('y2', best.y);
+          item.leader.dot.setAttribute('cx', item.anchor[0]);
+          item.leader.dot.setAttribute('cy', item.anchor[1]);
+        }
+      }
+
+      function camera() {
+        const yaw = state.yaw * DEG;
+        const pitch = Math.max(-84, Math.min(84, state.pitch)) * DEG;
+        const cp = Math.cos(pitch);
+        const offset = [
+          Math.sin(yaw) * cp * state.distance,
+          Math.sin(pitch) * state.distance,
+          Math.cos(yaw) * cp * state.distance,
+        ];
+        const target = [state.targetX, state.targetY, state.targetZ];
+        const pos = add(target, offset);
+        const forward = normalize([target[0] - pos[0], target[1] - pos[1], target[2] - pos[2]]);
+        let right = normalize(cross(forward, [0, 1, 0]));
+        if (!Number.isFinite(right[0])) right = [1, 0, 0];
+        const up = normalize(cross(right, forward));
+        return { pos, right, up, forward };
+      }
+
+      function syncTransportUI() {
+        freezeButton.classList.toggle('on', frozen);
+        freezeButton.textContent = frozen ? 'Play' : 'Pause';
+        freezeButton.setAttribute('aria-label', frozen ? 'Resume animation' : 'Pause animation');
+        autoRotateButton.classList.toggle('on', state.autoRotate);
+        autoRotateButton.setAttribute('aria-pressed', String(state.autoRotate));
+        autoRotateSpeed.value = state.autoRotateSpeed;
+        autoRotateValue.textContent = `${state.autoRotateSpeed}°/s`;
+        autoRotateSpeed.setAttribute('aria-valuetext', `${state.autoRotateSpeed} degrees per second`);
+      }
+
+      function canvasPngBlob() {
+        return new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error('The canvas could not be encoded as a PNG.'));
+          }, 'image/png');
+        });
+      }
+
+      function blobToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error || new Error('The PNG could not be read.'));
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function feedbackSettings() {
+        const { autoRotate, autoRotateSpeed, ...renderSettings } = state;
+        return renderSettings;
+      }
+
+      function feedbackContext() {
+        return {
+          capturedAt: new Date().toISOString(),
+          animationTime: Number(simTime.toFixed(4)),
+          animationPaused: frozen,
+          activeMotionPreset: activeMotionPreset || 'custom',
+          activeCameraPreset: activeCameraPreset || 'custom',
+          canvas: { width: canvas.width, height: canvas.height },
+          viewport: { width: innerWidth, height: innerHeight, pixelRatio: window.devicePixelRatio || 1 },
+        };
+      }
+
+      function showFeedbackSummary(summary, prefix = '') {
+        const counts = `${summary.kept} kept · ${summary.passed} passed`;
+        feedbackStatus.textContent = prefix ? `${prefix} · ${counts}` : counts;
+      }
+
+      async function loadFeedbackSummary() {
+        try {
+          const response = await fetch('/api/feedback/summary', { cache: 'no-store' });
+          if (!response.ok) throw new Error();
+          showFeedbackSummary(await response.json());
+        } catch {
+          feedbackStatus.textContent = 'Archive offline';
+        }
+      }
+
+      async function capturePreference(vote) {
+        feedbackButtons.forEach(button => { button.disabled = true; });
+        feedbackStatus.textContent = vote === 'keep' ? 'Keeping…' : 'Passing…';
+        try {
+          const blob = await canvasPngBlob();
+          const response = await fetch('/api/feedback', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              vote,
+              image: await blobToDataUrl(blob),
+              settings: feedbackSettings(),
+              context: feedbackContext(),
+            }),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(result.error || 'The local archive did not accept this capture.');
+          showFeedbackSummary(result.summary, result.updated ? 'Updated' : 'Saved');
+          statusBox.textContent = `${vote === 'keep' ? 'Kept' : 'Passed'} current study. ${result.summary.kept} kept and ${result.summary.passed} passed.`;
+        } catch (error) {
+          feedbackStatus.textContent = 'Archive offline';
+          statusBox.textContent = String(error.message || error);
+        } finally {
+          feedbackButtons.forEach(button => { button.disabled = false; });
+        }
+      }
+
+      async function copyCurrentStudy() {
+        copyStudyButton.disabled = true;
+        feedbackStatus.textContent = 'Copying…';
+        try {
+          if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+            throw new Error('PNG clipboard access is unavailable in this browser.');
+          }
+          const pngPromise = canvasPngBlob();
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngPromise })]);
+          await pngPromise;
+          feedbackStatus.textContent = `${canvas.width}×${canvas.height} copied`;
+          statusBox.textContent = `Copied ${canvas.width} by ${canvas.height} PNG to the clipboard.`;
+        } catch (error) {
+          feedbackStatus.textContent = 'Copy failed';
+          statusBox.textContent = String(error.message || error);
+        } finally {
+          copyStudyButton.disabled = false;
+        }
+      }
+
+      makeControls();
+      syncControls();
+      syncTransportUI();
+      loadFeedbackSummary();
+      let renderer;
+      try {
+        renderer = createRenderer();
+      } catch (error) {
+        showError(String(error.message || error));
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(innerWidth * dpr));
+        const h = Math.max(1, Math.round(innerHeight * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        renderer?.gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+      addEventListener('resize', resize);
+      resize();
+
+      const keys = new Set();
+      const cameraKeys = new Set([
+        'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
+        'a', 'd', 'w', 's', 'q', 'e', '=', '+', '-', '_',
+      ]);
+      addEventListener('keydown', event => {
+        if (event.key === 'Escape' && (state.specMode || state.showLabels || state.highlightPart !== 'none')) {
+          event.preventDefault();
+          Object.assign(state, { specMode: false, showLabels: false, highlightPart: 'none' });
+          syncControls();
+          canvas.focus({ preventScroll: true });
+          return;
+        }
+        if (event.code === 'Space' && !event.repeat && (event.target === canvas || event.target === document.body)) {
+          event.preventDefault();
+          frozen = !frozen;
+          syncTransportUI();
+          return;
+        }
+        const shortcutTarget = event.target instanceof Element ? event.target.closest('input, select, textarea') : null;
+        const feedbackKey = event.key.toLowerCase();
+        if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey && !shortcutTarget && ['y', 'n', 'c'].includes(feedbackKey)) {
+          event.preventDefault();
+          if (feedbackKey === 'y') capturePreference('keep');
+          else if (feedbackKey === 'n') capturePreference('pass');
+          else copyCurrentStudy();
+          return;
+        }
+        if (event.target instanceof Element && event.target.closest('button, input, summary, select, textarea')) return;
+        const key = event.key.toLowerCase();
+        if (!cameraKeys.has(key)) return;
+        event.preventDefault();
+        keys.add(key);
+      });
+      addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+      addEventListener('blur', () => keys.clear());
+
+      let dragging = false;
+      let panMode = false;
+      let lastPointer = [0, 0];
+
+      canvas.addEventListener('pointerdown', event => {
+        canvas.focus({ preventScroll: true });
+        dragging = true;
+        panMode = event.button === 2 || event.shiftKey || event.altKey;
+        lastPointer = [event.clientX, event.clientY];
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener('contextmenu', event => event.preventDefault());
+      canvas.addEventListener('pointermove', event => {
+        if (!dragging) return;
+        activeCameraPreset = '';
+        const dx = event.clientX - lastPointer[0];
+        const dy = event.clientY - lastPointer[1];
+        lastPointer = [event.clientX, event.clientY];
+        const cam = camera();
+        if (panMode) {
+          const s = state.distance * 0.0017;
+          state.targetX -= cam.right[0] * dx * s;
+          state.targetY -= cam.right[1] * dx * s;
+          state.targetZ -= cam.right[2] * dx * s;
+          state.targetX += cam.up[0] * dy * s;
+          state.targetY += cam.up[1] * dy * s;
+          state.targetZ += cam.up[2] * dy * s;
+        } else {
+          state.yaw -= dx * 0.22;
+          state.pitch += dy * 0.22;
+          state.pitch = Math.max(-80, Math.min(80, state.pitch));
+        }
+        syncCameraControls();
+      });
+      addEventListener('pointerup', () => {
+        dragging = false;
+      });
+      addEventListener('pointercancel', () => {
+        dragging = false;
+      });
+      canvas.addEventListener('wheel', event => {
+        event.preventDefault();
+        activeCameraPreset = '';
+        state.distance *= Math.exp(event.deltaY * 0.001);
+        state.distance = Math.max(0.35, Math.min(12, state.distance));
+        syncCameraControls();
+      }, { passive: false });
+
+      function updateKeys(dt) {
+        if (!keys.size) return;
+        activeCameraPreset = '';
+        const cam = camera();
+        const move = dt * state.distance * 0.58;
+        const orbit = dt * 58;
+        const nudge = v => {
+          state.targetX += v[0];
+          state.targetY += v[1];
+          state.targetZ += v[2];
+        };
+        if (keys.has('arrowleft')) state.yaw += orbit;
+        if (keys.has('arrowright')) state.yaw -= orbit;
+        if (keys.has('arrowup')) state.pitch += orbit;
+        if (keys.has('arrowdown')) state.pitch -= orbit;
+        if (keys.has('a')) nudge(cam.right.map(x => -x * move));
+        if (keys.has('d')) nudge(cam.right.map(x => x * move));
+        if (keys.has('w')) nudge(cam.forward.map(x => x * move));
+        if (keys.has('s')) nudge(cam.forward.map(x => -x * move));
+        if (keys.has('q')) nudge(cam.up.map(x => -x * move));
+        if (keys.has('e')) nudge(cam.up.map(x => x * move));
+        if (keys.has('=') || keys.has('+')) state.distance = Math.max(0.35, state.distance * Math.exp(-dt));
+        if (keys.has('-') || keys.has('_')) state.distance = Math.min(12, state.distance * Math.exp(dt));
+        state.pitch = Math.max(-80, Math.min(80, state.pitch));
+        syncCameraControls();
+      }
+
+      function uniform1(gl, loc, name, value) {
+        const l = loc(`u_${name}`);
+        if (l) gl.uniform1f(l, value);
+      }
+
+      function uniform2(gl, loc, name, value) {
+        const l = loc(`u_${name}`);
+        if (l) gl.uniform2f(l, value[0], value[1]);
+      }
+
+      function uniform3(gl, loc, name, value) {
+        const l = loc(`u_${name}`);
+        if (l) gl.uniform3f(l, value[0], value[1], value[2]);
+      }
+
+      function render(now) {
+        requestAnimationFrame(render);
+        if (!renderer) return;
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        updateKeys(dt);
+        if (state.autoRotate && !dragging && !keys.size) {
+          activeCameraPreset = '';
+          state.yaw = ((state.yaw + state.autoRotateSpeed * dt + 180) % 360) - 180;
+        }
+        if (!frozen) simTime += dt;
+
+        const { gl, loc } = renderer;
+        const cam = camera();
+        updateLabels(cam);
+        gl.uniform2f(loc('u_res'), canvas.width, canvas.height);
+        uniform1(gl, loc, 'time', simTime);
+        uniform3(gl, loc, 'camPos', cam.pos);
+        uniform3(gl, loc, 'camRight', cam.right);
+        uniform3(gl, loc, 'camUp', cam.up);
+        uniform3(gl, loc, 'camForward', cam.forward);
+        uniform1(gl, loc, 'fov', state.fov);
+        uniform1(gl, loc, 'tilt', state.tilt * DEG);
+        uniform1(gl, loc, 'gridW', state.gridW);
+        uniform1(gl, loc, 'gridH', state.gridH);
+        uniform1(gl, loc, 'lines', state.lines);
+        uniform1(gl, loc, 'lineSharp', state.lineSharp);
+        uniform1(gl, loc, 'formMode', sceneFormByKey.get(state.formMode)?.shaderId || 0);
+        uniform1(gl, loc, 'formCurve', state.formCurve);
+        uniform1(gl, loc, 'strokeLayout', strokeLayoutByKey.get(state.strokeLayout)?.shaderId || 0);
+        uniform1(gl, loc, 'patternMode', patternModeByKey.get(state.patternMode)?.shaderId || 0);
+        uniform1(gl, loc, 'effectAmount', state.effectAmount);
+        uniform1(gl, loc, 'patternScale', state.patternScale);
+        uniform1(gl, loc, 'lineWarp', state.lineWarp);
+        uniform1(gl, loc, 'depthColor', state.depthColor);
+        uniform1(gl, loc, 'edgeAccent', state.edgeAccent);
+        uniform1(gl, loc, 'edgeSweep', edgeMotionModeByKey.get(state.edgeMotion)?.shaderId || 0);
+        uniform1(gl, loc, 'edgePhase', simTime / Math.max(0.001, state.edgePeriod));
+        uniform1(gl, loc, 'edgeSweepLength', state.edgeSweepLength);
+        uniform1(gl, loc, 'edgeSweepFeather', state.edgeSweepFeather);
+        uniform1(gl, loc, 'edgePlaneDelay', state.edgePlaneDelay);
+        uniform1(gl, loc, 'edgeReverse', state.edgeReverse ? 1 : 0);
+        uniform1(gl, loc, 'edgeBase', state.edgeBase);
+        uniform1(gl, loc, 'edgeGlow', state.edgeGlow);
+        uniform1(gl, loc, 'edgeGlowSpread', state.edgeGlowSpread);
+        uniform3(gl, loc, 'accentTint', hexToRgb(state.accentTint));
+        uniform1(gl, loc, 'layers', Math.round(state.layers));
+        uniform1(gl, loc, 'layerGap', state.layerGap);
+        uniform2(gl, loc, 'layerSkew', [state.layerSkewX, state.layerSkewY]);
+        uniform1(gl, loc, 'baseBright', state.baseBright);
+        uniform1(gl, loc, 'planeAlpha', state.planeAlpha);
+        uniform1(gl, loc, 'edgeSoft', state.edgeSoft);
+        uniform1(gl, loc, 'depthFade', state.depthFade);
+        uniform1(gl, loc, 'phase', simTime / Math.max(0.001, state.period));
+        uniform1(gl, loc, 'bandWidth', state.bandWidth);
+        uniform1(gl, loc, 'bandSoft', state.bandSoft);
+        uniform1(gl, loc, 'activePlanes', state.activePlanes);
+        uniform1(gl, loc, 'planeDelay', state.planeDelay);
+        uniform1(gl, loc, 'crossFade', state.crossFade);
+        uniform1(gl, loc, 'illumBright', state.illumBright);
+        uniform1(gl, loc, 'lightGlow', state.lightGlow);
+        uniform1(gl, loc, 'lightGlowSpread', state.lightGlowSpread);
+        uniform1(gl, loc, 'pingpong', state.pingpong ? 1 : 0);
+        uniform1(gl, loc, 'reverse', state.reverse ? 1 : 0);
+        uniform1(gl, loc, 'tail', state.tail);
+        uniform1(gl, loc, 'travelMode', travelModeByKey.get(state.travelMode)?.shaderId || 0);
+        uniform1(gl, loc, 'sweepProfile', sweepProfileByKey.get(state.sweepProfile)?.shaderId || 0);
+        uniform1(gl, loc, 'turnPoint', state.turnPoint);
+        uniform1(gl, loc, 'motionEase', state.motionEase);
+        uniform1(gl, loc, 'sweepTrail', state.sweepTrail);
+        uniform1(gl, loc, 'lineTravel', isLineMode() ? 1 : 0);
+        uniform1(gl, loc, 'lineFill', state.lineFill ? 1 : 0);
+        uniform1(gl, loc, 'lineSegment', state.lineSegment);
+        uniform1(gl, loc, 'lineFeather', state.lineFeather);
+        uniform1(gl, loc, 'lineFalloff', state.lineFalloff);
+        uniform1(gl, loc, 'fillHold', state.fillHold);
+        uniform1(gl, loc, 'scanAttack', state.scanAttack);
+        uniform1(gl, loc, 'scanRelease', state.scanRelease);
+        uniform1(gl, loc, 'scanOpacity', state.scanOpacity);
+        uniform1(gl, loc, 'rowSequence', state.rowSequence ? 1 : 0);
+        uniform1(gl, loc, 'rowPercent', state.rowPercent);
+        uniform1(gl, loc, 'rowOffset', state.rowOffset);
+        uniform1(gl, loc, 'ladderFeather', state.ladderFeather);
+        uniform1(gl, loc, 'scanCount', isLineMode() ? state.scanCount : 1);
+        uniform1(gl, loc, 'scanSpacing', state.scanSpacing);
+        uniform3(gl, loc, 'tint', hexToRgb(state.tint));
+        uniform3(gl, loc, 'bg', hexToRgb(state.bg));
+        uniform1(gl, loc, 'exposure', state.exposure);
+        uniform1(gl, loc, 'gamma', state.gamma);
+        uniform1(gl, loc, 'vignette', state.vignette);
+        uniform1(gl, loc, 'vignetteSoft', state.vignetteSoft);
+        uniform1(gl, loc, 'grain', state.grain);
+        uniform1(gl, loc, 'specMode', state.specMode ? 1 : 0);
+        uniform1(gl, loc, 'outlineBright', state.outlineBright);
+        uniform1(gl, loc, 'outlineWidth', state.outlineWidth);
+        uniform1(gl, loc, 'highlightId', highlightByKey.get(state.highlightPart)?.shaderId || 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+
+      document.getElementById('reset').addEventListener('click', () => {
+        Object.assign(state, defaults);
+        activeMotionPreset = 'default';
+        activeCameraPreset = 'default';
+        simTime = 0;
+        syncControls();
+        syncTransportUI();
+      });
+
+      freezeButton.addEventListener('click', () => {
+        frozen = !frozen;
+        syncTransportUI();
+      });
+
+      autoRotateButton.addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        if (state.autoRotate) activeCameraPreset = '';
+        syncCameraPresetButtons();
+        syncTransportUI();
+      });
+
+      autoRotateSpeed.addEventListener('input', () => {
+        state.autoRotateSpeed = Number(autoRotateSpeed.value);
+        syncTransportUI();
+      });
+
+      keepStudyButton.addEventListener('click', () => capturePreference('keep'));
+      passStudyButton.addEventListener('click', () => capturePreference('pass'));
+      copyStudyButton.addEventListener('click', copyCurrentStudy);
+
+      document.getElementById('save').addEventListener('click', () => {
+        canvas.toBlob(blob => {
+          if (!blob) {
+            showError('The PNG could not be saved. Try reloading the page and saving again.');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `phosphor-v2-${canvas.width}x${canvas.height}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          statusBox.textContent = 'PNG saved.';
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      });
+
+      requestAnimationFrame(render);
+    </script>
+  </body>
+</html>
